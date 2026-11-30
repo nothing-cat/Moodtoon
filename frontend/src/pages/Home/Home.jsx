@@ -6,7 +6,8 @@ import {fetchFavorites} from '../../services/userApi.js'
 import {fetchPostPage} from '../../services/boardApi.js'
 import WebtoonGrid from '../../components/Webtoon/WebtoonGrid.jsx'
 import SectionTitle from '../../components/ui/SectionTitle.jsx'
-import {PostList,Status} from '../shared.jsx'
+import PostList from '../../components/Board/PostList.jsx'
+import RequestStatus from '../../components/ui/RequestStatus.jsx'
 import {request} from '../../services/apiClient.js'
 import './Home.css'
 
@@ -37,20 +38,20 @@ export default function Home() {
           <SectionTitle title="좋아하는 웹툰" eyebrow="최근 클릭한 순">
             <Link className="text-link" to="/profile?tab=favorites">전체 보기 →</Link>
           </SectionTitle>
-          <Status state={favorites}><WebtoonGrid webtoons={(favorites.data || []).slice(0, 4)} /></Status>
+          <RequestStatus state={favorites}><WebtoonGrid webtoons={(favorites.data || []).slice(0, 4)} /></RequestStatus>
         </section>
       )}
       <section>
         <SectionTitle title="인기 웹툰" eyebrow="좋아요 수 기준">
           <Link className="text-link" to="/explore?popular=true">전체 보기 →</Link>
         </SectionTitle>
-        <Status state={popular}><WebtoonGrid ranked webtoons={(popular.data || []).slice(0, 4)} /></Status>
+        <RequestStatus state={popular}><WebtoonGrid ranked webtoons={(popular.data || []).slice(0, 4)} /></RequestStatus>
       </section>
       <section>
         <SectionTitle title="게시판 인기글">
           <Link className="text-link" to="/board">게시판 바로가기 →</Link>
         </SectionTitle>
-        <Status state={posts}><PostList compact posts={posts.data?.items || []} /></Status>
+        <RequestStatus state={posts}><PostList compact posts={posts.data?.items || []} /></RequestStatus>
       </section>
     </div>
   )

@@ -6,7 +6,8 @@ import {fetchFavorites,fetchMyPosts,fetchMyComments,fetchMyPostComments} from '.
 import WebtoonGrid from '../../components/Webtoon/WebtoonGrid.jsx'
 import Button from '../../components/ui/Button.jsx'
 import SectionTitle from '../../components/ui/SectionTitle.jsx'
-import {PostList,Status} from '../shared.jsx'
+import PostList from '../../components/Board/PostList.jsx'
+import RequestStatus from '../../components/ui/RequestStatus.jsx'
 import {ProfileVisibility} from './PublicProfile.jsx'
 import './Profile.css'
 function NicknameForm({nickname, saveNickname}) {
@@ -112,37 +113,37 @@ export default function Profile() {
       {visible('favorites') && (
         <section>
           <SectionTitle title="좋아하는 작품" />
-          <Status state={favorites}><WebtoonGrid webtoons={favorites.data ?? []} /></Status>
+          <RequestStatus state={favorites}><WebtoonGrid webtoons={favorites.data ?? []} /></RequestStatus>
         </section>
       )}
       {visible('comments') && (
         <section>
           <SectionTitle title="웹툰에 남긴 댓글" />
-          <Status state={comments}>
+          <RequestStatus state={comments}>
             {!comments.data?.length && <p>작성한 댓글이 없습니다.</p>}
             {comments.data?.map(comment => (
               <Link className="card activity-row" key={comment.id}
                 to={'/webtoon/' + encodeURIComponent(comment.webtoonId)}>{comment.text}</Link>
             ))}
-          </Status>
+          </RequestStatus>
         </section>
       )}
       {visible('posts') && (
         <section>
           <SectionTitle title="내가 쓴 게시글" />
-          <Status state={posts}><PostList posts={posts.data ?? []} /></Status>
+          <RequestStatus state={posts}><PostList posts={posts.data ?? []} /></RequestStatus>
         </section>
       )}
       {visible('post-comments') && (
         <section>
           <SectionTitle title="게시글에 남긴 댓글" />
-          <Status state={postComments}>
+          <RequestStatus state={postComments}>
             {!postComments.data?.length && <p>작성한 댓글이 없습니다.</p>}
             {postComments.data?.map(comment => (
               <Link className="card activity-row" key={comment.id}
                 to={'/board/' + comment.postId}>{comment.content}</Link>
             ))}
-          </Status>
+          </RequestStatus>
         </section>
       )}
     </div>

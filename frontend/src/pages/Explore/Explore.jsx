@@ -7,7 +7,7 @@ import SearchBar from '../../components/SearchBar/SearchBar.jsx'
 import WebtoonGrid from '../../components/Webtoon/WebtoonGrid.jsx'
 import Button from '../../components/ui/Button.jsx'
 import SectionTitle from '../../components/ui/SectionTitle.jsx'
-import {Status} from '../shared.jsx'
+import RequestStatus from '../../components/ui/RequestStatus.jsx'
 import './Explore.css'
 
 const PAGE_SIZE = 24
@@ -62,7 +62,7 @@ export default function Explore() {
       )}
       <section>
         <SectionTitle title={list.loading ? '검색 중…' : (list.data?.totalCount ?? 0).toLocaleString() + '개의 웹툰'} compact />
-        <Status state={list}>
+        <RequestStatus state={list}>
           <WebtoonGrid ranked={popular} rankOffset={(page - 1) * PAGE_SIZE} webtoons={list.data?.items || []} />
           {(totalPages > 1 || page > 1) && (
             <nav className="webtoon-pagination" aria-label="검색 결과 페이지">
@@ -71,7 +71,7 @@ export default function Explore() {
               <button disabled={page >= totalPages} onClick={() => changeFilters({ page: String(page + 1) })}>다음</button>
             </nav>
           )}
-        </Status>
+        </RequestStatus>
       </section>
     </div>
   )

@@ -6,7 +6,8 @@ import { useData } from '../../hooks/useData.js'
 import { useOptimisticReaction } from '../../hooks/useOptimisticReaction.js'
 import * as api from '../../services/boardApi.js'
 import { categories } from '../../constants/categories.js'
-import { Comments, Status } from '../shared.jsx'
+import PostComments from '../../components/Board/PostComments.jsx'
+import RequestStatus from '../../components/ui/RequestStatus.jsx'
 
 export function PostDetail({ id }) {
   const navigate = useNavigate()
@@ -50,7 +51,7 @@ export function PostDetail({ id }) {
 
   return (
     <div className="page board-page">
-      <Status state={state}>
+      <RequestStatus state={state}>
         {post && (
           <>
             <article className="post-detail">
@@ -79,12 +80,12 @@ export function PostDetail({ id }) {
             </article>
             <section>
               <h2>게시글 댓글</h2>
-              <Comments postId={id} onChange={() => refresh(value => value + 1)} />
+              <PostComments postId={id} onChange={() => refresh(value => value + 1)} />
             </section>
             <Link className="muted" to="/board">← 게시판 목록</Link>
           </>
         )}
-      </Status>
+      </RequestStatus>
     </div>
   )
 }

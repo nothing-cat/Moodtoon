@@ -3,7 +3,7 @@ import {Link, useParams} from 'react-router-dom'
 import {useAuth} from '../../context/AuthContext.jsx'
 import {useData} from '../../hooks/useData.js'
 import {request} from '../../services/apiClient.js'
-import {Status} from '../shared.jsx'
+import RequestStatus from '../../components/ui/RequestStatus.jsx'
 import './Profile.css'
 
 const visibilityPath = '/users/me/profile-visibility'
@@ -51,9 +51,9 @@ function VisibilityForm({settings}) {
 
 export function ProfileVisibility() {
   const status = useData(() => request(visibilityPath), visibilityPath)
-  return <Status state={status}>
+  return <RequestStatus state={status}>
     {status.data && <VisibilityForm settings={status.data} />}
-  </Status>
+  </RequestStatus>
 }
 
 function Activity({title, items, path, favorite = false}) {
@@ -80,7 +80,7 @@ export default function PublicProfile() {
   const profile = state.data
 
   return <div className="page">
-    <Status state={state}>
+    <RequestStatus state={state}>
       {profile && <>
         <section className="card profile-hero"><h1>{profile.name}님의 프로필</h1></section>
         {!(profile.favorites || profile.posts || profile.webtoonComments) &&
@@ -90,6 +90,6 @@ export default function PublicProfile() {
         <Activity title="웹툰에 남긴 댓글" items={profile.webtoonComments} path="/webtoon/" />
         <Activity title="게시글에 남긴 댓글" items={profile.postComments} path="/board/" />
       </>}
-    </Status>
+    </RequestStatus>
   </div>
 }

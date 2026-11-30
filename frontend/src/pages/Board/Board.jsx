@@ -4,7 +4,8 @@ import { useData } from '../../hooks/useData.js'
 import { query } from '../../services/apiClient.js'
 import * as api from '../../services/boardApi.js'
 import { categories } from '../../constants/categories.js'
-import { PostList, Status } from '../shared.jsx'
+import PostList from '../../components/Board/PostList.jsx'
+import RequestStatus from '../../components/ui/RequestStatus.jsx'
 
 export function Board({params}) {
   const navigate = useNavigate()
@@ -39,7 +40,7 @@ export function Board({params}) {
         </div>
       </div>
       <p className="muted board-caption">{categories[category] || '전체 게시판'}</p>
-      <Status state={list}>
+      <RequestStatus state={list}>
         {list.data && <>
           <PostList posts={list.data.items} />
           {(page > 1 || list.data.hasNext) && (
@@ -50,7 +51,7 @@ export function Board({params}) {
             </nav>
           )}
         </>}
-      </Status>
+      </RequestStatus>
     </div>
   )
 }

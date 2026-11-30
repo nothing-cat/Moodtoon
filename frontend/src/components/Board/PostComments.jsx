@@ -1,0 +1,107 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import ProfileLink from '../ProfileLink.jsx'
+import RequestStatus from '../ui/RequestStatus.jsx'
+import { useAuth } from '../../context/AuthContext.jsx'
+import { useData } from '../../hooks/useData.js'
+import { createPostComment, deletePostComment, fetchPostComments, updatePostComment } from '../../services/postCommentApi.js'
+
+export default function PostComments({ postId, onChange }) {
+  const { currentUser } = useAuth()
+  const [version, refresh] = useState(0)
+  const [commentText, setCommentText] = useState('')
+  const [editingId, setEditingId] = useState(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const list = useData(() => fetchPostComments(postId), 'post-comments:' + postId, [], version)
+  const comments = list.data || []
+
+  function resetForm() {
+    setEditingId(null)
+    setCommentText('')
+  }
+
+  async function saveChange(change) {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await change()
+      resetForm()
+      refresh(value => value + 1)
+      // 댓글 목록과 게시글 상세의 댓글 수를 함께 갱신합니다.
+      onChange?.()
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    const content = commentText.trim()
+    if (!content) return
+    return saveChange(() => editingId
+      ? updatePostComment(editingId, content)
+      : createPostComment(postId, content))
+  }
+
+  function handleDelete(commentId) {
+    if (confirm('댓글을 삭제할까요?')) return saveChange(() => deletePostComment(commentId))
+  }
+
+  return (
+    <>
+      {currentUser ? (
+        <form className="board-comment-form" onSubmit={handleSubmit}>
+          <textarea
+            aria-label="댓글"
+            required
+            value={commentText}
+            onChange={event => setCommentText(event.target.value)}
+            placeholder="댓글을 입력해 주세요."
+          />
+          <div className="comment-form-actions">
+            {editingId && (
+              <button className="secondary" type="button" onClick={resetForm}>취소</button>
+            )}
+            <button disabled={busy} className="secondary">
+              {editingId ? '수정 완료' : '등록'}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <p className="muted">댓글 작성은 <Link to="/login">로그인</Link> 후 가능합니다.</p>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+      <RequestStatus state={list}>
+        {!comments.length && <p className="muted">아직 댓글이 없습니다.</p>}
+        {comments.map(comment => {
+          const isAuthor = currentUser?.id === comment.userId
+          const canDelete = currentUser && (isAuthor || currentUser.role === 'ADMIN')
+
+          return (
+            <article className="board-comment" key={comment.id}>
+              <div className="board-comment-head">
+                <strong><ProfileLink userId={comment.userId}>{comment.username}</ProfileLink></strong>
+                <div className="text-actions">
+                  {isAuthor && (
+                    <button disabled={busy} onClick={() => {
+                      setEditingId(comment.id)
+                      setCommentText(comment.content)
+                    }}>수정</button>
+                  )}
+                  {canDelete && (
+                    <button disabled={busy} onClick={() => handleDelete(comment.id)}>삭제</button>
+                  )}
+                </div>
+              </div>
+              <p>{comment.content}</p>
+            </article>
+          )
+        })}
+      </RequestStatus>
+    </>
+  )
+}

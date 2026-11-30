@@ -4,7 +4,7 @@ import {useAuth} from '../../context/AuthContext.jsx'
 import {useData} from '../../hooks/useData.js'
 import {query, request} from '../../services/apiClient.js'
 import {fetchGenres, fetchPlatforms} from '../../services/webtoonApi.js'
-import {Status} from '../shared.jsx'
+import RequestStatus from '../../components/ui/RequestStatus.jsx'
 import ProfileLink from '../../components/ProfileLink.jsx'
 import Statistics from './Statistics.jsx'
 import './Admin.css'
@@ -128,19 +128,19 @@ function WebtoonForm() {
       <label>줄거리<textarea name="description" /></label>
       <label>썸네일 주소<input name="thumbnailUrl" type="url" /></label>
       <label>연령 등급<input name="ageRating" /></label>
-      <Status state={genres}>
+      <RequestStatus state={genres}>
         <label>장르<select name="genreId">
           <option value="">선택 안 함</option>
           {(genres.data || []).map(({id, name}) => <option key={id} value={id}>{name}</option>)}
         </select></label>
-      </Status>
-      <Status state={platforms}>
+      </RequestStatus>
+      <RequestStatus state={platforms}>
         <fieldset><legend>연재 플랫폼</legend>
           {(platforms.data || []).map(({id, name}) => <label className="admin-choice" key={id}>
             <input type="checkbox" name="platformIds" value={id} />{name}
           </label>)}
         </fieldset>
-      </Status>
+      </RequestStatus>
       <button disabled={saving || genres.loading || platforms.loading || !!genres.error || !!platforms.error}>등록</button>
       {error && <p role="alert">{error}</p>}
       {id && <p role="status">등록 완료. <Link to={'/webtoon/' + id}>작품 보기</Link></p>}
@@ -180,7 +180,7 @@ function Members() {
       <button disabled={pending}>검색</button>
     </form>
     {message && <p role="status">{message}</p>}
-    <Status state={members}>
+    <RequestStatus state={members}>
       {members.data?.length === 0 && <p>검색 결과가 없어요.</p>}
       <ul className="admin-members">
         {members.data?.slice(0, 30).map(member => <li key={member.id}>
@@ -195,7 +195,7 @@ function Members() {
         <span>{filter.page + 1}페이지</span>
         <button disabled={pending || !(members.data?.length > 30)} onClick={() => setFilter({...filter, page: filter.page + 1})}>다음</button>
       </div>}
-    </Status>
+    </RequestStatus>
   </section>
 }
 
@@ -221,7 +221,7 @@ function BannerForm() {
 
   return <section>
     <h2>홈 배너 편집</h2>
-    <Status state={banner}>
+    <RequestStatus state={banner}>
       <form onSubmit={save}>
         <label>배너 이미지 주소<input name="imageUrl" type="url" defaultValue={banner.data?.imageUrl} required /></label>
         <label>이미지 대체 텍스트<input name="altText" defaultValue={banner.data?.altText} required /></label>
@@ -229,7 +229,7 @@ function BannerForm() {
         <button disabled={saving}>저장</button>
         {message && <p role="status">{message}</p>}
       </form>
-    </Status>
+    </RequestStatus>
   </section>
 }
 

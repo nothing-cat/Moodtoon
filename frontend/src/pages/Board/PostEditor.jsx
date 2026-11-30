@@ -5,7 +5,7 @@ import { useData } from '../../hooks/useData.js'
 import * as api from '../../services/boardApi.js'
 import { searchWebtoons } from '../../services/webtoonApi.js'
 import { categories } from '../../constants/categories.js'
-import { Status } from '../shared.jsx'
+import RequestStatus from '../../components/ui/RequestStatus.jsx'
 
 function ReviewWebtoonPicker({ webtoonId, onSelect }) {
   const [keyword, setKeyword] = useState('')
@@ -120,8 +120,8 @@ export function PostEditor({ id, params }) {
   // 새 글은 바로 열고, 수정 폼은 서버에서 원본을 받은 뒤 초기화합니다.
   if (!id) return <Editor params={params} />
   return (
-    <Status state={post}>
+    <RequestStatus state={post}>
       {post.data && <Editor key={id} post={post.data} id={id} params={params} />}
-    </Status>
+    </RequestStatus>
   )
 }
