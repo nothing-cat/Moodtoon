@@ -107,8 +107,13 @@ public class KmasImporter {
                     Map<String,Integer> batchRatings=new TreeMap<>();
                     Map<String,Integer> batch=tx.execute(transaction->{
                         Map<String,Integer> counts=new TreeMap<>();
+                        Set<String> manualWorks = new HashSet<>(jdbc.query("""
+                            select title, picture_writer, story_writer
+                            from public.webtoons where id like 'manual-%'
+                            """, (row, index) -> identity(row.getString(1),
+                                Objects.toString(row.getString(2), ""), Objects.toString(row.getString(3), ""))));
                         for(Object item:items){
-                            String outcome=item instanceof Map<?,?> row?save(jdbc,row,platform,seen,batchSeen):"invalid";
+                            String outcome=item instanceof Map<?,?> row?save(jdbc,row,platform,seen,batchSeen,manualWorks):"invalid";
                             counts.merge(outcome,1,Integer::sum);
                             if(item instanceof Map<?,?> row&&(outcome.equals("adult")||outcome.equals("unknownAge")))batchRatings.merge(value(row,"ageGradCdNm"),1,Integer::sum);
                         }
@@ -129,28 +134,40 @@ public class KmasImporter {
             results.stream().allMatch(result -> "COMPLETE".equals(result.status())) ? "COMPLETE" : "PARTIAL";
         return new ImportStatus(state, Map.copyOf(overall), List.copyOf(results));
     }
-    private String save(JdbcTemplate jdbc,Map<?,?> row,String requestedPlatform,Set<String> seen,Set<String> batchSeen){
+    private static String identity(String title, String picture, String story) {
+        return String.join("\\037", normalize(title), normalize(picture), normalize(story));
+    }
+
+    private String save(JdbcTemplate jdbc, Map<?,?> row, String requestedPlatform,
+                        Set<String> seen, Set<String> batchSeen, Set<String> manualWorks) {
         String title=first(value(row,"prdctNm"),value(row,"title")), age=value(row,"ageGradCdNm");
         String picture=value(row,"pictrWritrNm"), story=value(row,"sntncWritrNm");
         if(title.isBlank())return "invalid";
         String exclusion=KmasAgeRating.exclusion(age);
         if(exclusion!=null)return exclusion;
-        String identity=String.join("\\037",normalize(title),normalize(picture),normalize(story));
+        String identity = identity(title, picture, story);
         if(picture.isBlank()&&story.isBlank()){String fallback=first(value(row,"isbn"),value(row,"imageDownloadUrl"));if(fallback.isBlank())return "invalid";identity+= "\\037"+requestedPlatform+"\\037"+fallback;}
         String id=stable("kmas:",identity);
         if(seen.contains(id)||!batchSeen.add(id))return "duplicate";
-        boolean exists=Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from public.webtoons where id=?)",Boolean.class,id));
+        if (Boolean.TRUE.equals(jdbc.queryForObject(
+            "select exists(select 1 from public.webtoons where id=?)", Boolean.class, id))) {
+            return "existing";
+        }
+        if ((!picture.isBlank() || !story.isBlank()) && manualWorks.contains(identity)) {
+            return "existing";
+        }
         String genre=value(row,"mainGenreCdNm"), genreId=null;
         genre=switch(genre){case "로맨스/순정","순정" -> "로맨스";case "액션/무협","무협" -> "액션";case "생활","일상/생활" -> "일상";default -> genre;};
         if(!genre.isBlank()){
             jdbc.update("insert into public.genres(id,name) values (?,?) on conflict(name) do nothing",stable("kmas-",genre),genre);
             genreId=jdbc.queryForObject("select id from public.genres where name=?",String.class,genre);
         }
-        jdbc.update("""
+        int inserted = jdbc.update("""
             insert into public.webtoons(id,title,picture_writer,story_writer,description,thumbnail_url,genre_id,age_rating)
             values (?,?,?,?,?,?,?,?)
-            on conflict(id) do update set title=excluded.title,picture_writer=excluded.picture_writer,story_writer=excluded.story_writer,description=excluded.description,thumbnail_url=excluded.thumbnail_url,genre_id=excluded.genre_id,age_rating=excluded.age_rating,updated_at=now()
-            """,id,title,value(row,"pictrWritrNm"),value(row,"sntncWritrNm"),value(row,"outline"),value(row,"imageDownloadUrl"),genreId,age);
+            on conflict(id) do nothing
+            """,id,title,picture,story,value(row,"outline"),value(row,"imageDownloadUrl"),genreId,age);
+        if (inserted == 0) return "existing";
         String platform=first(value(row,"pltfomCdNm"),requestedPlatform);
         if(platform.equals("리디북스"))platform="리디";
         if(!platform.isBlank()){
@@ -158,6 +175,6 @@ public class KmasImporter {
             String platformId=jdbc.queryForObject("select id from public.platforms where name=?",String.class,platform);
             jdbc.update("insert into public.webtoon_platforms(webtoon_id,platform_id) values (?,?) on conflict do nothing",id,platformId);
         }
-        return exists?"updated":"inserted";
+        return "inserted";
     }
 }

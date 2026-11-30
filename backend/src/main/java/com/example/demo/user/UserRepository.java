@@ -12,6 +12,6 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     boolean existsByUsername(String username);
 
     @Modifying(clearAutomatically = true)
-    @Query("update User u set u.nickname = :nickname where u.id = :id and u.blocked = false")
+    @Query("update User u set u.nickname = :nickname where u.id = :id and (u.blocked = false or u.blockedUntil <= CURRENT_TIMESTAMP)")
     int updateNickname(@Param("id") UUID id, @Param("nickname") String nickname);
 }

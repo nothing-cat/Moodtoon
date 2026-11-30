@@ -63,7 +63,9 @@ function CommentList({ webtoonId }) {
       </SectionTitle>
 
       {/* 댓글 작성 폼 */}
-      {currentUser ? (
+      {currentUser?.blocked ? (
+        <p>차단 기간에는 댓글을 작성하거나 수정할 수 없습니다.</p>
+      ) : currentUser ? (
         <CommentForm onSubmit={addComment} />
       ) : (
         <p>댓글 작성은 로그인 후 가능합니다.</p>

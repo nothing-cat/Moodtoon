@@ -5,6 +5,8 @@ import com.example.demo.common.AccessService;
 import com.example.demo.kmas.KmasImporter;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
+import java.time.OffsetDateTime;
+import java.util.Objects;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -44,8 +46,8 @@ public class AdminController {
     public record WebtoonInput(String title, String pictureWriter, String storyWriter,
                               String description, String thumbnailUrl, String genreId,
                               String ageRating, List<String> platformIds) {}
-    public record Member(UUID id, String username, String role, boolean blocked) {}
-    public record BlockInput(Boolean blocked) {}
+    public record Member(UUID id, String username, String role, boolean blocked, OffsetDateTime blockedUntil) {}
+    public record BlockInput(Boolean blocked, Integer hours) {}
     public record Banner(String imageUrl, String altText, String linkUrl) {}
 
     @PostMapping("/admin/webtoons")
@@ -76,14 +78,22 @@ public class AdminController {
 
     @GetMapping("/admin/users")
     public List<Member> members(@RequestParam(defaultValue = "0") int page,
-                                @RequestParam(defaultValue = "") String username, HttpServletRequest request) {
+                                @RequestParam(defaultValue = "") String username,
+                                @RequestParam(defaultValue = "false") boolean blockedOnly,
+                                HttpServletRequest request) {
         requireAdmin(request);
         if (page < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "페이지 번호를 확인해 주세요.");
         return jdbc.query("""
-            select id, username, role, is_blocked from public.users
-            where strpos(username, ?) > 0 order by username limit 31 offset ?
+            select id, username, role, blocked_until, blocked
+            from (
+                select id, username, role, blocked_until,
+                    is_blocked and (blocked_until is null or blocked_until > now()) as blocked
+                from public.users where strpos(username, ?) > 0
+            ) members
+            where not ? or blocked order by username limit 31 offset ?
             """, (row, index) -> new Member(row.getObject("id", UUID.class), row.getString("username"),
-            row.getString("role"), row.getBoolean("is_blocked")), username.strip(), 30L * page);
+            row.getString("role"), row.getBoolean("blocked"), row.getObject("blocked_until", OffsetDateTime.class)),
+            username.strip(), blockedOnly, 30L * page);
     }
 
     @PutMapping("/admin/users/{id}/block")
@@ -91,8 +101,14 @@ public class AdminController {
     public void blockMember(@PathVariable UUID id, @RequestBody BlockInput input, HttpServletRequest request) {
         requireAdmin(request);
         if (input.blocked() == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "차단 상태를 입력해 주세요.");
-        int updated = jdbc.update("update public.users set is_blocked=? where id=? and role='USER'",
-            input.blocked(), id);
+        Integer hours = input.hours();
+        if (hours != null && (!input.blocked() || !List.of(1, 24, 168).contains(hours))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "차단 기간을 확인해 주세요.");
+        }
+        OffsetDateTime until = hours == null ? null : OffsetDateTime.now().plusHours(hours);
+        int updated = jdbc.update(
+            "update public.users set is_blocked=?, blocked_until=? where id=? and role='USER'",
+            input.blocked(), until, id);
         if (updated == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "관리할 수 있는 회원이 없습니다.");
     }
 
@@ -106,14 +122,44 @@ public class AdminController {
     @PutMapping("/admin/banner")
     public Banner updateBanner(@RequestBody Banner input, HttpServletRequest request) {
         requireAdmin(request);
-        Banner banner = new Banner(webUrl(AccessService.nonblank(input.imageUrl())),
-            AccessService.nonblank(input.altText()), webUrl(input.linkUrl()));
+        Banner banner = validatedBanner(input);
         jdbc.update("""
             insert into public.banners (id, image_url, alt_text, link_url) values (1, ?, ?, ?)
             on conflict (id) do update set image_url=excluded.image_url, alt_text=excluded.alt_text,
                 link_url=excluded.link_url, updated_at=now()
             """, banner.imageUrl(), banner.altText(), banner.linkUrl());
         return banner;
+    }
+
+    @GetMapping("/banners")
+    public List<Banner> banners() {
+        return jdbc.query("select image_url, alt_text, link_url from public.banners order by id",
+            (row, index) -> new Banner(row.getString(1), row.getString(2), row.getString(3)));
+    }
+
+    @PutMapping("/admin/banners")
+    @Transactional
+    public List<Banner> updateBanners(@RequestBody List<Banner> input, HttpServletRequest request) {
+        requireAdmin(request);
+        if (input.stream().anyMatch(Objects::isNull)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "배너 항목을 확인해 주세요.");
+        }
+        List<Banner> banners = input.stream().map(AdminController::validatedBanner).toList();
+
+        // 목록 전체를 교체하므로 다른 저장 요청과 배너 순서가 섞이지 않게 합니다.
+        jdbc.execute("lock table public.banners in share row exclusive mode");
+        jdbc.update("delete from public.banners");
+        for (int index = 0; index < banners.size(); index++) {
+            Banner banner = banners.get(index);
+            jdbc.update("insert into public.banners (id, image_url, alt_text, link_url) values (?, ?, ?, ?)",
+                index + 1, banner.imageUrl(), banner.altText(), banner.linkUrl());
+        }
+        return banners;
+    }
+
+    private static Banner validatedBanner(Banner input) {
+        return new Banner(webUrl(AccessService.nonblank(input.imageUrl())),
+            AccessService.nonblank(input.altText()), webUrl(input.linkUrl()));
     }
 
     private void requireAdmin(HttpServletRequest request) {

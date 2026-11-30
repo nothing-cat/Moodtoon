@@ -143,7 +143,7 @@ public class PostService {
     }
 
     public PostDto create(Input input, UUID actor) {
-        User user = access.require(actor);
+        User user = access.requireContentWriter(actor);
         Post post = new Post();
         post.setUser(user);
         apply(post, input, user);
@@ -151,7 +151,7 @@ public class PostService {
     }
 
     public PostDto update(Long id, Input input, UUID actor) {
-        User user = access.require(actor);
+        User user = access.requireContentWriter(actor);
         Post post = require(id);
         access.owner(user, post.getUser(), false);
         apply(post, input, user);

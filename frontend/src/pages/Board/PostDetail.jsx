@@ -58,7 +58,7 @@ export function PostDetail({ id }) {
               <div className="post-title-row">
                 <h1>{post.title}</h1>
                 <div className="text-actions">
-                  {currentUser?.id === post.userId && <Link to={'/board/' + id + '/edit'}>수정</Link>}
+                  {currentUser?.id === post.userId && !currentUser.blocked && <Link to={'/board/' + id + '/edit'}>수정</Link>}
                   {currentUser && (currentUser.id === post.userId || currentUser.role === 'ADMIN') && (
                     <button onClick={deletePost}>삭제</button>
                   )}

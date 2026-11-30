@@ -115,7 +115,7 @@ function WebtoonDetail() {
       </section>
 
       <CommentList key={webtoon.id} webtoonId={webtoon.id} />
-      <section className="card community-panel"><h2>관련 리뷰</h2><RequestStatus state={reviews}><PostList posts={reviews.data||[]}/></RequestStatus>{currentUser&&<Link className="text-link" to={"/board/write?category=REVIEW&webtoonId="+encodeURIComponent(webtoon.id)}>리뷰 작성 →</Link>}</section>
+      <section className="card community-panel"><h2>관련 리뷰</h2><RequestStatus state={reviews}><PostList posts={reviews.data||[]}/></RequestStatus>{currentUser && !currentUser.blocked && <Link className="text-link" to={"/board/write?category=REVIEW&webtoonId="+encodeURIComponent(webtoon.id)}>리뷰 작성 →</Link>}</section>
     </div>
   );
 }

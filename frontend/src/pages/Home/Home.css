@@ -55,4 +55,41 @@
 }
 
 
-.home-banner-image { display: block; width: 100%; max-height: 420px; object-fit: contain; border-radius: 16px; }
+.home-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  height: clamp(120px, 32vw, 420px);
+}
+
+.home-banner-slide {
+  position: absolute;
+  inset: 0;
+}
+
+.home-banner-slide a,
+.home-banner-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.home-banner-image { object-fit: fill; }
+.home-banner-slide.enter { animation: home-banner-enter 500ms ease both; }
+.home-banner-slide.exit { animation: home-banner-exit 500ms ease both; pointer-events: none; }
+.home-banner-toggle { position: absolute; right: 12px; bottom: 12px; }
+
+@keyframes home-banner-enter {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes home-banner-exit {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-banner-slide.enter { animation: none; }
+  .home-banner-slide.exit { display: none; }
+}

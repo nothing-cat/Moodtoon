@@ -53,7 +53,9 @@ export default function PostComments({ postId, onChange }) {
 
   return (
     <>
-      {currentUser ? (
+      {currentUser?.blocked ? (
+        <p className="muted">차단 기간에는 댓글을 작성하거나 수정할 수 없습니다.</p>
+      ) : currentUser ? (
         <form className="board-comment-form" onSubmit={handleSubmit}>
           <textarea
             aria-label="댓글"
@@ -86,7 +88,7 @@ export default function PostComments({ postId, onChange }) {
               <div className="board-comment-head">
                 <strong><ProfileLink userId={comment.userId}>{comment.username}</ProfileLink></strong>
                 <div className="text-actions">
-                  {isAuthor && (
+                  {isAuthor && !currentUser?.blocked && (
                     <button disabled={busy} onClick={() => {
                       setEditingId(comment.id)
                       setCommentText(comment.content)

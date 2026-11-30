@@ -15,9 +15,9 @@ public class AuthController {
     private final BCryptPasswordEncoder encoder=new BCryptPasswordEncoder();
     public AuthController(UserRepository users){this.users=users;}
     public record Credentials(String username,String password){}
-    public record UserDto(UUID id,String username,UserRole role,String nickname){}
+    public record UserDto(UUID id,String username,UserRole role,String nickname,boolean blocked,java.time.OffsetDateTime blockedUntil){}
     public record NicknameInput(String nickname){}
-    private UserDto dto(User u){return new UserDto(u.getId(),u.getUsername(),u.getRole(),u.getNickname());}
+    private UserDto dto(User u){return new UserDto(u.getId(),u.getUsername(),u.getRole(),u.getNickname(),u.isBlocked(),u.getBlockedUntil());}
     @PostMapping("/auth/signup")
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String,String> signup(@RequestBody Credentials c){
@@ -29,7 +29,6 @@ public class AuthController {
     public UserDto login(@RequestBody Credentials c,HttpServletRequest request){
         User u=c.username()==null?null:users.findByUsername(c.username()).orElse(null);
         if(u==null||c.password()==null||c.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72||!encoder.matches(c.password(),u.getPasswordHash()))throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"아이디 또는 비밀번호가 올바르지 않습니다.");
-        if (u.isBlocked()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "차단된 계정입니다.");
         var previous=request.getSession(false);if(previous!=null)previous.invalidate();
         request.getSession(true).setAttribute(SessionUser.KEY,u.getId());return dto(u);
     }

@@ -20,12 +20,12 @@ export default function Statistics() {
         <p>{statistics.data.date} · 한국 시간 기준</p>
         <dl className="admin-statistics">
           <div>
-            <dt>오늘 접속자</dt>
+            <dt>오늘 접속자 수</dt>
             <dd>{number.format(statistics.data.dailyVisitors)}명</dd>
           </div>
           <div>
-            <dt>전체 가입 회원</dt>
-            <dd>{number.format(statistics.data.totalMembers)}명</dd>
+            <dt>누적 방문 수</dt>
+            <dd>{number.format(statistics.data.totalVisits)}건</dd>
           </div>
         </dl>
         <p className="muted">오늘 접속자는 로그인 여부와 관계없이 접속한 브라우저를 하루에 한 번 집계해요.</p>

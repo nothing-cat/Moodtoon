@@ -27,7 +27,14 @@ public class User {
     @Column(name = "is_blocked", nullable = false)
     private boolean blocked;
 
-    public boolean isBlocked() { return blocked; }
+    @Column(name = "blocked_until")
+    private OffsetDateTime blockedUntil;
+
+    public boolean isBlocked() {
+        return blocked && (blockedUntil == null || blockedUntil.isAfter(OffsetDateTime.now()));
+    }
+
+    public OffsetDateTime getBlockedUntil() { return blockedUntil; }
 
     @Column(name = "nickname", length = 20)
     private String nickname;

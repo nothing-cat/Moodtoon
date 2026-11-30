@@ -51,6 +51,7 @@ function Editor({ post, id, params }) {
 
   if (isLoading) return <p role="status">불러오는 중…</p>
   if (!currentUser) return <p><Link to="/login">로그인</Link>이 필요합니다.</p>
+  if (currentUser.blocked) return <p>차단 기간에는 글을 작성하거나 수정할 수 없습니다.</p>
   if (post && post.userId !== currentUser.id) return <p>수정 권한이 없습니다.</p>
 
   const availableCategories = Object.entries(categories).filter(([key]) => (

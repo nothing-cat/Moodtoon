@@ -27,7 +27,7 @@ public class VisitorStatisticsController {
     }
 
     public record Visit(UUID visitorId) {}
-    public record Statistics(String date, long dailyVisitors, long totalMembers) {}
+    public record Statistics(String date, long dailyVisitors, long totalVisits) {}
 
     @PostMapping("/visits")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -49,7 +49,7 @@ public class VisitorStatisticsController {
         LocalDate today = LocalDate.now(SEOUL);
         Statistics counts = jdbc.queryForObject("""
             select (select count(*) from public.daily_visitors where visit_date=?) as daily_visitors,
-                   (select count(*) from public.users) as total_members
+                   (select count(*) from public.daily_visitors) as total_visits
             """, (row, index) -> new Statistics(today.toString(), row.getLong(1), row.getLong(2)), today);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(counts);
     }

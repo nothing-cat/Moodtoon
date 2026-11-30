@@ -36,7 +36,11 @@ export function Board({params}) {
             <input className="switch" type="checkbox" checked={popular}
               onChange={event => navigate('/board' + query({category, popular: event.target.checked || ''}))} />
           </label>
-          <Link className="button" to={currentUser ? '/board/write' : '/login'}>글쓰기</Link>
+          {currentUser?.blocked ? (
+            <button type="button" disabled title="차단 기간에는 글을 작성할 수 없습니다.">글쓰기</button>
+          ) : (
+            <Link className="button" to={currentUser ? '/board/write' : '/login'}>글쓰기</Link>
+          )}
         </div>
       </div>
       <p className="muted board-caption">{categories[category] || '전체 게시판'}</p>

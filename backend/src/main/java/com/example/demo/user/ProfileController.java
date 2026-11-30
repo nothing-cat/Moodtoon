@@ -43,7 +43,7 @@ public class ProfileController {
         }
         int updated = jdbc.update("""
             update public.users set show_favorites=?, show_posts=?, show_comments=?
-            where id=? and not is_blocked
+            where id=? and (not is_blocked or blocked_until <= now())
             """, visibility.favorites(), visibility.posts(), visibility.comments(), id);
         if (updated == 0) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "설정을 변경할 수 없는 계정입니다.");
         return visibility;
@@ -56,7 +56,6 @@ public class ProfileController {
         ProfileDetails target = details(id);
         UUID viewer = SessionUser.id(request);
         boolean privileged = viewer != null && users.findById(viewer)
-            .filter(user -> !user.isBlocked())
             .map(user -> id.equals(viewer) || user.getRole() == UserRole.ADMIN)
             .orElse(false);
         Visibility visibility = target.visibility();

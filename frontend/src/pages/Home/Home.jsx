@@ -9,15 +9,12 @@ import SectionTitle from '../../components/ui/SectionTitle.jsx'
 import PostList from '../../components/Board/PostList.jsx'
 import RequestStatus from '../../components/ui/RequestStatus.jsx'
 import {request} from '../../services/apiClient.js'
+import HomeBanners from './HomeBanners.jsx'
 import './Home.css'
 
-function HomeBanner({banner}) {
-  const image = <img className="home-banner-image" src={banner.imageUrl} alt={banner.altText} />
-  return banner.linkUrl ? <a href={banner.linkUrl}>{image}</a> : image
-}
 export default function Home() {
   const { currentUser } = useAuth()
-  const banner = useData(() => request('/banner'), 'home-banner')
+  const banners = useData(() => request('/banners'), 'home-banners', [])
   // 섹션별로 조회해서 게시판 요청이 실패해도 인기 웹툰은 표시할 수 있습니다.
   const favorites = useData(fetchFavorites, currentUser ? 'favorites:' + currentUser.id : null, [])
   const popular = useData(() => fetchPopularWebtoons({ size: 4 }), 'popular-webtoons', [])
@@ -25,7 +22,7 @@ export default function Home() {
 
   return (
     <div className="page">
-      {banner.data ? <HomeBanner banner={banner.data} /> : (
+      {banners.data?.length ? <HomeBanners banners={banners.data} /> : (
         <section className="hero-section">
           <div>
             <h1>좋아하는 웹툰을 한곳에서</h1>

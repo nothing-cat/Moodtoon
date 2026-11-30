@@ -5,7 +5,8 @@ import Button from "../ui/Button.jsx";
 
 function CommentItem({ comment, title, onDelete, onEdit, onEmpathy, isLiked, }) {
   const { currentUser } = useAuth();
-  const canEdit = Boolean(comment.userId) && comment.userId === currentUser?.id;
+  const isAuthor = Boolean(comment.userId) && comment.userId === currentUser?.id;
+  const canEdit = isAuthor && !currentUser?.blocked;
 
   // 댓글 주정 모드 여부
   const [isEditing, setIsEditing] = useState(false);
@@ -31,7 +32,7 @@ function CommentItem({ comment, title, onDelete, onEdit, onEmpathy, isLiked, }) 
             </button>
           )}
 
-          {onDelete && (canEdit || currentUser?.role === "ADMIN") && !isEditing && (
+          {onDelete && (isAuthor || currentUser?.role === "ADMIN") && !isEditing && (
             <button
               type="button"
               onClick={() => { if(confirm("댓글을 삭제할까요?")) onDelete(comment.id); }}

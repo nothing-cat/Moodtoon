@@ -7,6 +7,7 @@ import {fetchGenres, fetchPlatforms} from '../../services/webtoonApi.js'
 import RequestStatus from '../../components/ui/RequestStatus.jsx'
 import ProfileLink from '../../components/ProfileLink.jsx'
 import Statistics from './Statistics.jsx'
+import BannerForm from './BannerForm.jsx'
 import './Admin.css'
 
 const importPath = '/admin/webtoons/kmas-import'
@@ -74,14 +75,14 @@ function KmasImport() {
 
   return <section aria-labelledby="kmas-import-title">
     <h2 id="kmas-import-title">KMAS 웹툰 업데이트</h2>
-    <p>KMAS에서 작품 정보를 가져와 새 작품을 추가하고 기존 KMAS 작품을 갱신해요.</p>
+    <p>KMAS에서 작품 정보를 가져와 새 작품만 추가해요. 이미 등록한 작품은 그대로 유지해요.</p>
     <button type="button" disabled={starting || running} onClick={start}>
       {starting || running ? '업데이트 중…' : 'KMAS 데이터 가져오기'}
     </button>
     {(error || statusError) && <p role="alert">{error || statusError}</p>}
     {status && importMessages[status.state] && <p role="status">{importMessages[status.state]}</p>}
     {status?.platforms.length > 0 && <>
-      <p>추가 {status.counts.inserted ?? 0}건 · 갱신 {status.counts.updated ?? 0}건</p>
+      <p>추가 {status.counts.inserted ?? 0}건 · 기존 작품 건너뜀 {status.counts.existing ?? 0}건</p>
       <ul>
         {status.platforms.map(result => <li key={result.platform}>
           {result.platform} · {platformStates[result.status] ?? result.status} · {result.batches}페이지 저장
@@ -148,19 +149,41 @@ function WebtoonForm() {
   </section>
 }
 
+const blockDate = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short',
+})
+
+function blockLabel(member) {
+  return member.blockedUntil ? blockDate.format(new Date(member.blockedUntil)) + '까지 차단' : '영구 차단'
+}
+
 function Members() {
-  const [filter, setFilter] = useState({username: '', page: 0})
+  const [filter, setFilter] = useState({username: '', page: 0, blockedOnly: false})
+  const [duration, setDuration] = useState('24')
   const [version, setVersion] = useState(0)
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
   const path = '/admin/users' + query(filter)
   const members = useData(() => request(path), path, [], version)
 
+  // 가장 가까운 차단 만료 시점에 현재 목록을 다시 조회합니다.
+  useEffect(() => {
+    const expirations = members.data?.filter(member => member.blocked && member.blockedUntil)
+      .map(member => Date.parse(member.blockedUntil)) || []
+    if (!expirations.length) return
+    const delay = Math.max(1000, Math.min(...expirations) - Date.now() + 1000)
+    const timer = setTimeout(() => setVersion(value => value + 1), delay)
+    return () => clearTimeout(timer)
+  }, [members.data])
+
   async function toggle(member) {
     setPending(true)
     setMessage('')
     try {
-      await request('/admin/users/' + member.id + '/block', 'PUT', {blocked: !member.blocked})
+      await request('/admin/users/' + member.id + '/block', 'PUT', {
+        blocked: !member.blocked,
+        hours: member.blocked || duration === 'permanent' ? null : Number(duration),
+      })
       setVersion(value => value + 1)
       setMessage(member.username + (member.blocked ? ' 계정 차단을 해제했어요.' : ' 계정을 차단했어요.'))
     } catch (error) {
@@ -174,17 +197,31 @@ function Members() {
     <h2>회원 관리</h2>
     <form onSubmit={event => {
       event.preventDefault()
-      setFilter({username: new FormData(event.currentTarget).get('username').trim(), page: 0})
+      setFilter({...filter, username: new FormData(event.currentTarget).get('username').trim(), page: 0})
     }}>
       <label>로그인 아이디<input type="search" name="username" /></label>
       <button disabled={pending}>검색</button>
     </form>
+    <div className="admin-pagination" role="group" aria-label="회원 상태 필터">
+      <button type="button" aria-pressed={!filter.blockedOnly}
+        onClick={() => setFilter({...filter, blockedOnly: false, page: 0})}>전체 회원</button>
+      <button type="button" aria-pressed={filter.blockedOnly}
+        onClick={() => setFilter({...filter, blockedOnly: true, page: 0})}>현재 차단 중</button>
+    </div>
+    <label>차단 기간
+      <select value={duration} onChange={event => setDuration(event.target.value)} disabled={pending}>
+        <option value="1">1시간</option>
+        <option value="24">24시간</option>
+        <option value="168">7일</option>
+        <option value="permanent">영구 차단</option>
+      </select>
+    </label>
     {message && <p role="status">{message}</p>}
     <RequestStatus state={members}>
       {members.data?.length === 0 && <p>검색 결과가 없어요.</p>}
       <ul className="admin-members">
         {members.data?.slice(0, 30).map(member => <li key={member.id}>
-          <span><ProfileLink userId={member.id}>{member.username}</ProfileLink> · {member.role === 'ADMIN' ? '관리자' : member.blocked ? '차단됨' : '이용 가능'}</span>
+          <span><ProfileLink userId={member.id}>{member.username}</ProfileLink> · {member.role === 'ADMIN' ? '관리자' : member.blocked ? blockLabel(member) : '이용 가능'}</span>
           {member.role === 'USER' && <button type="button" disabled={pending} onClick={() => toggle(member)}>
             {member.blocked ? '차단 해제' : '차단'}
           </button>}
@@ -195,40 +232,6 @@ function Members() {
         <span>{filter.page + 1}페이지</span>
         <button disabled={pending || !(members.data?.length > 30)} onClick={() => setFilter({...filter, page: filter.page + 1})}>다음</button>
       </div>}
-    </RequestStatus>
-  </section>
-}
-
-function BannerForm() {
-  const banner = useData(() => request('/banner'), 'admin-banner')
-  const [saving, setSaving] = useState(false)
-  const [message, setMessage] = useState('')
-
-  async function save(event) {
-    event.preventDefault()
-    const fields = Object.fromEntries(new FormData(event.currentTarget))
-    setSaving(true)
-    setMessage('')
-    try {
-      await request('/admin/banner', 'PUT', fields)
-      setMessage('홈 배너를 저장했어요.')
-    } catch (error) {
-      setMessage(error.message)
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return <section>
-    <h2>홈 배너 편집</h2>
-    <RequestStatus state={banner}>
-      <form onSubmit={save}>
-        <label>배너 이미지 주소<input name="imageUrl" type="url" defaultValue={banner.data?.imageUrl} required /></label>
-        <label>이미지 대체 텍스트<input name="altText" defaultValue={banner.data?.altText} required /></label>
-        <label>클릭 시 이동할 주소<input name="linkUrl" type="url" defaultValue={banner.data?.linkUrl} /></label>
-        <button disabled={saving}>저장</button>
-        {message && <p role="status">{message}</p>}
-      </form>
     </RequestStatus>
   </section>
 }
