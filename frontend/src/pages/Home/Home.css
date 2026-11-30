@@ -65,6 +65,8 @@
 .home-banner-slide {
   position: absolute;
   inset: 0;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
 }
 
 .home-banner-slide a,
@@ -78,6 +80,19 @@
 .home-banner-slide.enter { animation: home-banner-enter 500ms ease both; }
 .home-banner-slide.exit { animation: home-banner-exit 500ms ease both; pointer-events: none; }
 .home-banner-toggle { position: absolute; right: 12px; bottom: 12px; }
+
+.home-banner-count {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
 
 @keyframes home-banner-enter {
   from { transform: translateX(100%); }
