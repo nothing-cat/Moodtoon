@@ -17,6 +17,7 @@ public class AccessService {
         return user;
     }
 
+
     public void owner(User actor,User owner,boolean allowAdmin){if(!actor.getId().equals(owner.getId())&&!(allowAdmin&&actor.getRole()==UserRole.ADMIN))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"권한이 없습니다.");}
     public static String nonblank(String s){if(s==null||s.isBlank())throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"필수 항목을 입력하세요.");return s.trim();}
 }
