@@ -79,7 +79,6 @@
 .home-banner-image { object-fit: fill; }
 .home-banner-slide.enter { animation: home-banner-enter 500ms ease both; }
 .home-banner-slide.exit { animation: home-banner-exit 500ms ease both; pointer-events: none; }
-.home-banner-toggle { position: absolute; right: 12px; bottom: 12px; }
 
 .home-banner-count {
   position: absolute;

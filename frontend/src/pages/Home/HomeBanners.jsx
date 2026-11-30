@@ -6,7 +6,6 @@ const CLICK_TOLERANCE = 8
 
 export default function HomeBanners({ banners }) {
   const [index, setIndex] = useState(0)
-  const [paused, setPaused] = useState(false)
   const [dragging, setDragging] = useState(false)
   const pointerStart = useRef(null)
   const suppressClick = useRef(false)
@@ -14,10 +13,10 @@ export default function HomeBanners({ banners }) {
   const hasMultiple = banners.length > 1
 
   useEffect(() => {
-    if (!hasMultiple || paused || dragging) return
+    if (!hasMultiple || dragging) return
     const timer = setTimeout(() => setIndex(current => current + 1), ROTATION_MS)
     return () => clearTimeout(timer)
-  }, [hasMultiple, paused, dragging, index])
+  }, [hasMultiple, dragging, index])
 
   function startDrag(event) {
     if (!hasMultiple || !event.isPrimary || event.button !== 0 || pointerStart.current) return
@@ -79,11 +78,6 @@ export default function HomeBanners({ banners }) {
       <span className="home-banner-count" aria-label={`전체 ${banners.length}개 중 ${activeIndex + 1}번째 배너`}>
         {activeIndex + 1}/{banners.length}
       </span>
-      {hasMultiple && (
-        <button className="home-banner-toggle" type="button" onClick={() => setPaused(value => !value)}>
-          {paused ? '배너 재생' : '배너 일시정지'}
-        </button>
-      )}
     </section>
   )
 }
