@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 import "./WebtoonCard.css";
 
-function WebtoonCard({ webtoon, rank }) {
+function WebtoonCard({ webtoon, rank, onOpen }) {
   const { id, title, thumbnailUrl, platforms, storyWriter, pictureWriter, genre } = webtoon;
   const creators = storyWriter === pictureWriter
     ? storyWriter
@@ -11,7 +11,7 @@ function WebtoonCard({ webtoon, rank }) {
 
   return (
     <article className="webtoon-card">
-      <Link to={`/webtoon/${encodeURIComponent(id)}`}>
+      <Link to={`/webtoon/${encodeURIComponent(id)}`} onClick={onOpen}>
         <div className="webtoon-cover-wrap">
           {rank != null && (
             <span className="webtoon-rank" aria-label={`${rank}위`}>

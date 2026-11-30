@@ -1,5 +1,5 @@
-import {useState} from 'react'
-import {useSearchParams} from 'react-router-dom'
+import {useLayoutEffect, useState} from 'react'
+import {useLocation, useNavigationType, useSearchParams} from 'react-router-dom'
 import {useData} from '../../hooks/useData.js'
 import {fetchGenres,fetchPlatforms,fetchWebtoonPage} from '../../services/webtoonApi.js'
 import FilterPanel from '../../components/FilterPanel/FilterPanel.jsx'
@@ -11,8 +11,11 @@ import RequestStatus from '../../components/ui/RequestStatus.jsx'
 import './Explore.css'
 
 const PAGE_SIZE = 24
+const savedExploreViews = new Map()
 
 export default function Explore() {
+  const {key: locationKey} = useLocation()
+  const navigationType = useNavigationType()
   const [params, setParams] = useSearchParams()
   // 주소에 검색 조건을 담아 헤더 검색, 장르 순위, 뒤로 가기가 같은 화면을 사용하게 합니다.
   const keyword = params.get('keyword') || ''
@@ -23,11 +26,28 @@ export default function Explore() {
   const page = Number.isInteger(rawPage) && rawPage > 0 && rawPage <= 2147483647 ? rawPage : 1
 
   const [input, setInput] = useState(null)
-  const [showFilters, setShowFilters] = useState(true)
+  const savedView = navigationType === 'POP' ? savedExploreViews.get(locationKey) : undefined
+  const [showFilters, setShowFilters] = useState(savedView?.showFilters ?? true)
   const genres = useData(fetchGenres, 'genres', [])
   const platforms = useData(fetchPlatforms, 'platforms', [])
   const filters = { keyword, genre, platform, popular, page, size: PAGE_SIZE }
   const list = useData(() => fetchWebtoonPage(filters), JSON.stringify(filters))
+
+  const loading = list.loading || (!list.error && showFilters && (genres.loading || platforms.loading))
+
+  useLayoutEffect(() => {
+    if (!savedView || loading) return
+
+    savedExploreViews.delete(locationKey)
+    if (!list.error) window.scrollTo({ top: savedView.top, left: 0, behavior: 'instant' })
+  }, [locationKey, savedView, loading, list.error])
+
+  function rememberScrollPosition(event) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
+        event.altKey || event.ctrlKey || event.shiftKey) return
+
+    savedExploreViews.set(locationKey, { top: window.scrollY, showFilters })
+  }
 
   function changeFilters(values) {
     // 검색이나 필터를 바꿀 때는 1페이지로 돌아갑니다.
@@ -63,7 +83,8 @@ export default function Explore() {
       <section>
         <SectionTitle title={list.loading ? '검색 중…' : (list.data?.totalCount ?? 0).toLocaleString() + '개의 웹툰'} compact />
         <RequestStatus state={list}>
-          <WebtoonGrid ranked={popular} rankOffset={(page - 1) * PAGE_SIZE} webtoons={list.data?.items || []} />
+          <WebtoonGrid ranked={popular} rankOffset={(page - 1) * PAGE_SIZE}
+            webtoons={list.data?.items || []} onOpenWebtoon={rememberScrollPosition} />
           {(totalPages > 1 || page > 1) && (
             <nav className="webtoon-pagination" aria-label="검색 결과 페이지">
               <button disabled={page <= 1} onClick={() => changeFilters({ page: String(page - 1) })}>이전</button>
