@@ -9,6 +9,7 @@ import com.example.demo.user.User;
 public class CommentLike {
     @EmbeddedId
     private CommentLikeId id;
+    
 
     @MapsId("commentId")
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
