@@ -40,7 +40,15 @@ public class User {
     private String nickname;
 
     public String getNickname() { return nickname; }
-    public String getDisplayName() { return nickname == null ? username : nickname; }
+    public String getDisplayName() { return displayName(id, nickname); }
+
+    public static String displayName(UUID id, String nickname) {
+        if (nickname != null && !nickname.isBlank()) {
+            return nickname;
+        }
+        int number = 1000 + Math.floorMod(id.hashCode(), 9000);
+        return "웹툰 이용자 " + number;
+    }
 
     public User() {}
 

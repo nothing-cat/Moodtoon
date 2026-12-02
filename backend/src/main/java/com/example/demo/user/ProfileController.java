@@ -82,9 +82,9 @@ public class ProfileController {
 
     private ProfileDetails details(UUID id) {
         return jdbc.query("""
-            select coalesce(nickname, username), show_favorites, show_posts, show_comments
+            select nickname, show_favorites, show_posts, show_comments
             from public.users where id=?
-            """, (row, index) -> new ProfileDetails(row.getString(1),
+            """, (row, index) -> new ProfileDetails(User.displayName(id, row.getString(1)),
                 new Visibility(row.getBoolean(2), row.getBoolean(3), row.getBoolean(4))), id)
             .stream().findFirst()
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "프로필을 찾을 수 없습니다."));

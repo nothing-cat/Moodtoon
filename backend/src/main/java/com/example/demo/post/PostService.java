@@ -94,7 +94,7 @@ public class PostService {
                 order by rank desc, p.id desc
                 limit ? offset ?
             )
-            select p.id, p.user_id, coalesce(u.nickname, u.username) as author_name,
+            select p.id, p.user_id, u.nickname,
                    p.webtoon_id, p.category, p.title, p.content, p.view_count,
                    %s as like_count,
                    (select count(*) from public.post_comments where post_id = p.id) as comment_count,
@@ -106,12 +106,14 @@ public class PostService {
             limit, offset, viewer);
     }
 
-    private static final RowMapper<PostDto> POST_ROW = (row, index) -> new PostDto(
-        row.getLong("id"), row.getObject("user_id", UUID.class), row.getString("author_name"),
-        row.getString("webtoon_id"), PostCategory.valueOf(row.getString("category")),
-        row.getString("title"), row.getString("content"), row.getLong("view_count"),
-        row.getLong("like_count"), row.getLong("comment_count"), row.getBoolean("liked"),
-        row.getObject("created_at", OffsetDateTime.class), row.getObject("updated_at", OffsetDateTime.class));
+    private static final RowMapper<PostDto> POST_ROW = (row, index) -> {
+        UUID authorId = row.getObject("user_id", UUID.class);
+        return new PostDto(row.getLong("id"), authorId, User.displayName(authorId, row.getString("nickname")),
+            row.getString("webtoon_id"), PostCategory.valueOf(row.getString("category")),
+            row.getString("title"), row.getString("content"), row.getLong("view_count"),
+            row.getLong("like_count"), row.getLong("comment_count"), row.getBoolean("liked"),
+            row.getObject("created_at", OffsetDateTime.class), row.getObject("updated_at", OffsetDateTime.class));
+    };
 
     @Transactional(readOnly = true)
     public List<PostDto> reviews(String webtoonId, UUID viewer) {
