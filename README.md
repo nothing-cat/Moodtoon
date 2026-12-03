@@ -49,7 +49,7 @@ Vite가 표시하는 주소를 엽니다. 기본 주소는 `http://localhost:517
 ## 유지 보수할 때
 
 - API 주소, 세션 쿠키 및 쓰기 요청의 CSRF 토큰 처리는 `frontend/src/services/apiClient.js`에서 관리합니다. 기능별 요청은 같은 폴더의 API 파일에서 수정합니다.
-- Spring 코드는 `backend/src/main/java/com/example/demo` 아래 기능별 패키지에 있습니다. 예를 들어 게시판 정책은 `post`, 작품 검색은 `webtoon`, 회원 공개 범위는 `user`에서 확인할 수 있습니다.
+- Spring 코드는 `backend/src/main/java/com/moodtoon` 아래 기능별 패키지에 있습니다. 예를 들어 게시판 정책은 `post`, 작품 검색은 `webtoon`, 회원 공개 범위는 `user`에서 확인할 수 있습니다.
 - `database/migrations`에는 기존 Supabase 스키마에 적용하는 변경 이력이 있습니다. 새 DB용 전체 생성 스크립트는 포함되어 있지 않습니다. 기존 운영 DB에는 마이그레이션 적용 여부를 먼저 확인하세요.
 - 로컬 HTTP 환경은 `local` 프로필로 실행합니다. 배포에서는 기본 HTTPS 세션 쿠키 설정을 사용하세요.
 - Docker는 React와 Spring을 함께 빌드합니다. `FrontendRoutes.java`에서 주요 상세·편집 주소를 React로 전달합니다. 프론트엔드를 별도 호스팅하면 화면 주소를 `index.html`로 보내는 설정이 필요합니다.

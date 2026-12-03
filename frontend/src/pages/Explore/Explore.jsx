@@ -2,6 +2,7 @@ import {useLayoutEffect, useState} from 'react'
 import {useLocation, useNavigationType, useSearchParams} from 'react-router-dom'
 import {useData} from '../../hooks/useData.js'
 import {fetchGenres,fetchPlatforms,fetchWebtoonPage} from '../../services/webtoonApi.js'
+import {popularGenres} from '../../services/popularGenres.js'
 import FilterPanel from '../../components/FilterPanel/FilterPanel.jsx'
 import SearchBar from '../../components/SearchBar/SearchBar.jsx'
 import WebtoonGrid from '../../components/Webtoon/WebtoonGrid.jsx'
@@ -22,6 +23,8 @@ export default function Explore() {
   const genre = params.get('genre') || ''
   const platform = params.get('platform') || ''
   const popular = params.get('popular') === 'true'
+  const useGenreGroups = popular && !genre
+  const genreGroup = useGenreGroups ? popularGenres.find(item => item.id === params.get('genreGroup')) : undefined
   const rawPage = Number(params.get('page') || 1)
   const page = Number.isInteger(rawPage) && rawPage > 0 && rawPage <= 2147483647 ? rawPage : 1
 
@@ -30,7 +33,7 @@ export default function Explore() {
   const [showFilters, setShowFilters] = useState(savedView?.showFilters ?? true)
   const genres = useData(fetchGenres, 'genres', [])
   const platforms = useData(fetchPlatforms, 'platforms', [])
-  const filters = { keyword, genre, platform, popular, page, size: PAGE_SIZE }
+  const filters = { keyword, genre, genreGroup: genreGroup?.id, platform, popular, page, size: PAGE_SIZE }
   const list = useData(() => fetchWebtoonPage(filters), JSON.stringify(filters))
 
   const loading = list.loading || (!list.error && showFilters && (genres.loading || platforms.loading))
@@ -60,7 +63,7 @@ export default function Explore() {
     setInput(null)
   }
 
-  const genreName = (genres.data || []).find(item => item.id === genre)?.name
+  const genreName = genreGroup?.name || (genres.data || []).find(item => item.id === genre)?.name
   const heading = popular ? (genreName || '전체') + ' 인기 웹툰' : '웹툰 탐색'
   const totalPages = list.data?.totalPages || 0
 
@@ -77,8 +80,9 @@ export default function Explore() {
         <Button onClick={search}>검색</Button>
       </section>
       {showFilters && (
-        <FilterPanel filters={{ genre, platform }} genres={genres.data || []}
-          platforms={platforms.data || []} onChange={changeFilters} />
+        <FilterPanel filters={{ genre: useGenreGroups ? genreGroup?.id || '' : genre, platform }}
+          genres={useGenreGroups ? popularGenres : genres.data || []} platforms={platforms.data || []}
+          onChange={useGenreGroups ? ({genre: group, platform}) => changeFilters({genreGroup: group, platform}) : changeFilters} />
       )}
       <section>
         <SectionTitle title={list.loading ? '검색 중…' : (list.data?.totalCount ?? 0).toLocaleString() + '개의 웹툰'} compact />
