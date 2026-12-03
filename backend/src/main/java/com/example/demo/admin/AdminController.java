@@ -46,15 +46,73 @@ public class AdminController {
     public record WebtoonInput(String title, String pictureWriter, String storyWriter,
                               String description, String thumbnailUrl, String genreId,
                               String ageRating, List<String> platformIds) {}
+    public record WebtoonEntry(String id, String title, String pictureWriter, String storyWriter,
+                               String description, String thumbnailUrl, String genreId,
+                               String ageRating, List<String> platformIds) {}
     public record Member(UUID id, String username, String role, boolean blocked, OffsetDateTime blockedUntil) {}
     public record BlockInput(Boolean blocked, Integer hours) {}
     public record Banner(String imageUrl, String altText, String linkUrl) {}
+
+    @GetMapping("/admin/webtoons")
+    public List<WebtoonEntry> webtoons(@RequestParam(defaultValue = "0") int page,
+                                      @RequestParam(defaultValue = "") String title,
+                                      HttpServletRequest request) {
+        requireAdmin(request);
+        if (page < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "페이지 번호를 확인해 주세요.");
+        return jdbc.query("""
+            select w.id, w.title, w.picture_writer, w.story_writer, w.description,
+                   w.thumbnail_url, w.genre_id, w.age_rating,
+                   array(select wp.platform_id from public.webtoon_platforms wp
+                         where wp.webtoon_id=w.id order by wp.platform_id) as platform_ids
+            from public.webtoons w
+            where strpos(lower(w.title), lower(?)) > 0
+            order by w.title, w.id limit 31 offset ?
+            """, (row, index) -> new WebtoonEntry(row.getString("id"), row.getString("title"),
+            row.getString("picture_writer"), row.getString("story_writer"), row.getString("description"),
+            row.getString("thumbnail_url"), row.getString("genre_id"), row.getString("age_rating"),
+            List.of((String[]) row.getArray("platform_ids").getArray())), title.strip(), 30L * page);
+    }
 
     @PostMapping("/admin/webtoons")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public Map<String, String> createWebtoon(@RequestBody WebtoonInput input, HttpServletRequest request) {
         requireAdmin(request);
+        String id = "manual-" + UUID.randomUUID();
+        saveWebtoon(id, input, true);
+        return Map.of("id", id);
+    }
+
+    @PutMapping("/admin/webtoons/{id}")
+    @Transactional
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateWebtoon(@PathVariable String id, @RequestBody WebtoonInput input,
+                              HttpServletRequest request) {
+        requireAdmin(request);
+        saveWebtoon(id, input, false);
+    }
+
+    @DeleteMapping("/admin/webtoons/{id}")
+    @Transactional
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteWebtoon(@PathVariable String id, HttpServletRequest request) {
+        requireAdmin(request);
+        if (jdbc.queryForList("select id from public.webtoons where id=? for update", String.class, id).isEmpty()) {
+            throw webtoonNotFound();
+        }
+        jdbc.update("update public.posts set webtoon_id=null where webtoon_id=?", id);
+        jdbc.update("""
+            delete from public.comment_likes
+            where comment_id in (select id from public.comments where webtoon_id=?)
+            """, id);
+        jdbc.update("delete from public.comments where webtoon_id=?", id);
+        jdbc.update("delete from public.favorite_webtoons where webtoon_id=?", id);
+        jdbc.update("delete from public.webtoon_platforms where webtoon_id=?", id);
+        jdbc.update("delete from public.webtoons where id=?", id);
+    }
+
+    private void saveWebtoon(String id, WebtoonInput input, boolean create) {
+        String title = AccessService.nonblank(input.title());
         String genre = optional(input.genreId());
         if (genre != null) requireLookup("select exists(select 1 from public.genres where id=?)", genre);
         var platforms = new LinkedHashSet<>(input.platformIds() == null ? List.of() : input.platformIds());
@@ -62,18 +120,26 @@ public class AdminController {
             requireLookup("select exists(select 1 from public.platforms where id=?)", platform);
         }
 
-        String id = "manual-" + UUID.randomUUID();
-        jdbc.update("""
+        String sql = create ? """
             insert into public.webtoons
-                (id, title, picture_writer, story_writer, description, thumbnail_url, genre_id, age_rating)
+                (title, picture_writer, story_writer, description, thumbnail_url, genre_id, age_rating, id)
             values (?, ?, ?, ?, ?, ?, ?, ?)
-            """, id, AccessService.nonblank(input.title()), optional(input.pictureWriter()),
+            """ : """
+            update public.webtoons set title=?, picture_writer=?, story_writer=?, description=?,
+                thumbnail_url=?, genre_id=?, age_rating=? where id=?
+            """;
+        int updated = jdbc.update(sql, title, optional(input.pictureWriter()),
             optional(input.storyWriter()), optional(input.description()), webUrl(input.thumbnailUrl()),
-            genre, optional(input.ageRating()));
+            genre, optional(input.ageRating()), id);
+        if (updated == 0) throw webtoonNotFound();
+        if (!create) jdbc.update("delete from public.webtoon_platforms where webtoon_id=?", id);
         for (String platform : platforms) {
             jdbc.update("insert into public.webtoon_platforms (webtoon_id, platform_id) values (?, ?)", id, platform);
         }
-        return Map.of("id", id);
+    }
+
+    private static ResponseStatusException webtoonNotFound() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "웹툰을 찾을 수 없어요.");
     }
 
     @GetMapping("/admin/users")

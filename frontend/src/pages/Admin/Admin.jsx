@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react'
+import {useCallback, useEffect, useState} from 'react'
 import {Link, Navigate} from 'react-router-dom'
 import {useAuth} from '../../context/AuthContext.jsx'
 import {useData} from '../../hooks/useData.js'
@@ -27,7 +27,7 @@ const platformStates = {
   FAILED: '요청 또는 저장 실패',
 }
 
-function KmasImport() {
+function KmasImport({onFinished}) {
   const [status, setStatus] = useState(null)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState('')
@@ -46,6 +46,7 @@ function KmasImport() {
         setStatus(result)
         setStatusError('')
         if (result.state === 'RUNNING') timer = setTimeout(refresh, 3000)
+        else if (result.state !== 'IDLE') onFinished()
       } catch (error) {
         if (!cancelled) {
           setStatusError(error.message)
@@ -59,7 +60,7 @@ function KmasImport() {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [starting])
+  }, [starting, onFinished])
 
   async function start() {
     setStarting(true)
@@ -92,9 +93,11 @@ function KmasImport() {
   </section>
 }
 
-function WebtoonForm() {
-  const genres = useData(fetchGenres, 'admin-genres', [])
-  const platforms = useData(fetchPlatforms, 'admin-platforms', [])
+const webtoonsPath = '/admin/webtoons'
+
+function WebtoonForm({webtoon, onSaved, onCancel, onDelete, deleting, lookupVersion}) {
+  const genres = useData(fetchGenres, 'admin-genres', [], lookupVersion)
+  const platforms = useData(fetchPlatforms, 'admin-platforms', [], lookupVersion)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [id, setId] = useState(null)
@@ -107,12 +110,16 @@ function WebtoonForm() {
     setId(null)
     setError('')
     try {
-      const result = await request('/admin/webtoons', 'POST', {
+      const path = webtoon ? webtoonsPath + '/' + encodeURIComponent(webtoon.id) : webtoonsPath
+      const result = await request(path, webtoon ? 'PUT' : 'POST', {
         ...Object.fromEntries(fields),
         platformIds: fields.getAll('platformIds'),
       })
-      form.reset()
-      setId(result.id)
+      if (!webtoon) {
+        form.reset()
+        setId(result.id)
+      }
+      onSaved()
     } catch (error) {
       setError(error.message)
     } finally {
@@ -121,16 +128,16 @@ function WebtoonForm() {
   }
 
   return <section>
-    <h2>웹툰 수동 등록</h2>
+    <h2>{webtoon ? '웹툰 수정' : '웹툰 수동 등록'}</h2>
     <form onSubmit={save}>
-      <label>제목<input name="title" required /></label>
-      <label>그림 작가<input name="pictureWriter" /></label>
-      <label>글 작가<input name="storyWriter" /></label>
-      <label>줄거리<textarea name="description" /></label>
-      <label>썸네일 주소<input name="thumbnailUrl" type="url" /></label>
-      <label>연령 등급<input name="ageRating" /></label>
+      <label>제목<input name="title" required defaultValue={webtoon?.title} /></label>
+      <label>그림 작가<input name="pictureWriter" defaultValue={webtoon?.pictureWriter ?? ''} /></label>
+      <label>글 작가<input name="storyWriter" defaultValue={webtoon?.storyWriter ?? ''} /></label>
+      <label>줄거리<textarea name="description" defaultValue={webtoon?.description ?? ''} /></label>
+      <label>썸네일 주소<input name="thumbnailUrl" type="url" defaultValue={webtoon?.thumbnailUrl ?? ''} /></label>
+      <label>연령 등급<input name="ageRating" defaultValue={webtoon?.ageRating ?? ''} /></label>
       <RequestStatus state={genres}>
-        <label>장르<select name="genreId">
+        <label>장르<select name="genreId" defaultValue={webtoon?.genreId ?? ''}>
           <option value="">선택 안 함</option>
           {(genres.data || []).map(({id, name}) => <option key={id} value={id}>{name}</option>)}
         </select></label>
@@ -138,11 +145,17 @@ function WebtoonForm() {
       <RequestStatus state={platforms}>
         <fieldset><legend>연재 플랫폼</legend>
           {(platforms.data || []).map(({id, name}) => <label className="admin-choice" key={id}>
-            <input type="checkbox" name="platformIds" value={id} />{name}
+            <input type="checkbox" name="platformIds" value={id} defaultChecked={webtoon?.platformIds.includes(id)} />{name}
           </label>)}
         </fieldset>
       </RequestStatus>
-      <button disabled={saving || genres.loading || platforms.loading || !!genres.error || !!platforms.error}>등록</button>
+      <button disabled={saving || deleting || genres.loading || platforms.loading || !!genres.error || !!platforms.error}>
+        {webtoon ? '수정 저장' : '등록'}
+      </button>
+      {webtoon && <div className="admin-pagination">
+        <button type="button" disabled={saving || deleting} onClick={onCancel}>취소</button>
+        <button type="button" disabled={saving || deleting} onClick={onDelete}>이 웹툰 삭제</button>
+      </div>}
       {error && <p role="alert">{error}</p>}
       {id && <p role="status">등록 완료. <Link to={'/webtoon/' + id}>작품 보기</Link></p>}
     </form>
@@ -237,14 +250,87 @@ function Members() {
 }
 
 function WebtoonManagement() {
+  const [version, setVersion] = useState(0)
+  const [lookupVersion, setLookupVersion] = useState(0)
+  const [filter, setFilter] = useState({title: '', page: 0})
+  const [selected, setSelected] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const path = webtoonsPath + query(filter)
+  const webtoons = useData(() => request(path), path, [], version)
+
+  const refresh = useCallback(() => setVersion(value => value + 1), [])
+  const importFinished = useCallback(() => {
+    refresh()
+    setLookupVersion(value => value + 1)
+  }, [refresh])
+
+  async function remove() {
+    if (!window.confirm(`‘${selected.title}’을(를) 삭제할까요? 작품 댓글과 즐겨찾기도 함께 삭제돼요.`)) return
+    setDeleting(true)
+    setError('')
+    setMessage('')
+    try {
+      await request(webtoonsPath + '/' + encodeURIComponent(selected.id), 'DELETE')
+      setSelected(null)
+      if (filter.page > 0 && webtoons.data?.length === 1) {
+        setFilter({...filter, page: filter.page - 1})
+      }
+      refresh()
+      setMessage('웹툰을 삭제했어요.')
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   return <div className="page">
-    <KmasImport />
-    <WebtoonForm />
+    <KmasImport onFinished={importFinished} />
+    <WebtoonForm onSaved={refresh} lookupVersion={lookupVersion} />
+    <section>
+      <h2>웹툰 목록</h2>
+      {message && <p role="status">{message}</p>}
+      {error && <p role="alert">{error}</p>}
+      {selected ?
+        <WebtoonForm key={selected.id} webtoon={selected} lookupVersion={lookupVersion}
+          onDelete={remove} deleting={deleting}
+          onCancel={() => { setSelected(null); setError('') }}
+          onSaved={() => { setSelected(null); refresh(); setMessage('웹툰 정보를 수정했어요.') }} />
+      : <>
+        <form onSubmit={event => {
+          event.preventDefault()
+          setFilter({title: new FormData(event.currentTarget).get('title').trim(), page: 0})
+        }}>
+          <label>웹툰 제목<input type="search" name="title" defaultValue={filter.title} /></label>
+          <button>검색</button>
+        </form>
+        <RequestStatus state={webtoons}>
+          {webtoons.data?.length === 0 && <p>표시할 웹툰이 없어요.</p>}
+          <ul className="admin-members">
+            {webtoons.data?.slice(0, 30).map(webtoon => <li key={webtoon.id}>
+              <button type="button" onClick={() => { setSelected(webtoon); setMessage('') }}>
+                {webtoon.title}
+              </button>
+              <span>{[webtoon.pictureWriter, webtoon.storyWriter].filter(Boolean).join(' · ')}</span>
+            </li>)}
+          </ul>
+          {(filter.page > 0 || webtoons.data?.length > 30) && <div className="admin-pagination">
+            <button type="button" disabled={filter.page === 0}
+              onClick={() => setFilter({...filter, page: filter.page - 1})}>이전</button>
+            <span>{filter.page + 1}페이지</span>
+            <button type="button" disabled={!(webtoons.data?.length > 30)}
+              onClick={() => setFilter({...filter, page: filter.page + 1})}>다음</button>
+          </div>}
+        </RequestStatus>
+      </>}
+    </section>
   </div>
 }
 
 const adminTabs = [
-  {id: 'webtoons', label: '웹툰 수동 등록', Panel: WebtoonManagement},
+  {id: 'webtoons', label: '웹툰 관리', Panel: WebtoonManagement},
   {id: 'members', label: '회원 관리', Panel: Members},
   {id: 'banner', label: '홈 배너 편집', Panel: BannerForm},
   {id: 'statistics', label: '이용자 통계', Panel: Statistics},
