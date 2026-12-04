@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import ProfileLink from '../ProfileLink.jsx'
+import CommentDate from '../Comment/CommentDate.jsx'
 import RequestStatus from '../ui/RequestStatus.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useData } from '../../hooks/useData.js'
@@ -86,7 +87,10 @@ export default function PostComments({ postId, onChange }) {
           return (
             <article className="board-comment" key={comment.id}>
               <div className="board-comment-head">
-                <strong><ProfileLink userId={comment.userId}>{comment.username}</ProfileLink></strong>
+                <div>
+                  <strong><ProfileLink userId={comment.userId}>{comment.username}</ProfileLink></strong>
+                  <CommentDate createdAt={comment.createdAt} />
+                </div>
                 <div className="text-actions">
                   {isAuthor && !currentUser?.blocked && (
                     <button disabled={busy} onClick={() => {

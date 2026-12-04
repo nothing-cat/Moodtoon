@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import ProfileLink from '../ProfileLink.jsx';
 import Button from "../ui/Button.jsx";
+import CommentDate from './CommentDate.jsx';
 
 function CommentItem({ comment, title, onDelete, onEdit, onEmpathy, isLiked, }) {
   const { currentUser } = useAuth();
@@ -20,7 +21,10 @@ function CommentItem({ comment, title, onDelete, onEdit, onEmpathy, isLiked, }) 
     <article className="comment-item">
       {/* 작성자 표시 */}
       <div className="comment-header">
-        <strong><ProfileLink userId={comment.userId}>{title || comment.username}</ProfileLink></strong>
+        <div>
+          <strong><ProfileLink userId={comment.userId}>{title || comment.username}</ProfileLink></strong>
+          <CommentDate createdAt={comment.createdAt} />
+        </div>
 
         <div className="comment-actions">
           {onEdit && canEdit && !isEditing && (
