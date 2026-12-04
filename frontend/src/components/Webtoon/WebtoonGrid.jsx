@@ -1,9 +1,9 @@
 import WebtoonCard from "./WebtoonCard.jsx";
 import "./WebtoonGrid.css";
 
-function WebtoonGrid({ webtoons, ranked = false, rankOffset = 0, onOpenWebtoon }) {
+function WebtoonGrid({ webtoons, ranked = false, rankOffset = 0, onOpenWebtoon, emptyMessage }) {
   if (webtoons.length === 0) {
-    return <p className="empty-message">{ranked ? "아직 인기 웹툰이 없습니다." : "표시할 웹툰이 없습니다."}</p>;
+    return <p className="empty-message">{emptyMessage ?? (ranked ? "아직 인기 웹툰이 없습니다." : "표시할 웹툰이 없습니다.")}</p>;
   }
 
   return (

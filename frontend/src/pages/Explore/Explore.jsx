@@ -73,6 +73,8 @@ export default function Explore() {
   const genreName = genreGroup?.name || (genres.data || []).find(item => item.id === genre)?.name
   const heading = popular ? (genreName || '전체') + ' 인기 웹툰' : '웹툰 탐색'
   const totalPages = list.data?.totalPages || 0
+  const hasFilters = Boolean(keyword || genre || genreGroup || platform)
+  const resultsTitle = list.data ? list.data.totalCount.toLocaleString() + '개의 웹툰' : '웹툰 목록'
 
   return (
     <div className="page">
@@ -92,9 +94,12 @@ export default function Explore() {
           onChange={useGenreGroups ? ({genre: group, platform}) => changeFilters({genreGroup: group, platform}) : changeFilters} />
       )}
       <section>
-        <SectionTitle title={isLoading || list.loading ? '검색 중…' : (list.data?.totalCount ?? 0).toLocaleString() + '개의 웹툰'} compact />
-        <RequestStatus state={{...list, loading: isLoading || list.loading}}>
+        <SectionTitle title={resultsTitle} compact />
+        <RequestStatus state={{...list, loading: isLoading || list.loading}}
+          loadingMessage="웹툰을 불러오는 중이에요." errorMessage="웹툰 목록을 불러오지 못했어요.">
           <WebtoonGrid ranked={popular} rankOffset={(page - 1) * PAGE_SIZE}
+            emptyMessage={list.data?.totalCount > 0 ? '이 페이지에 웹툰이 없어요.' :
+              hasFilters ? '검색 조건에 맞는 웹툰이 없어요.' : undefined}
             webtoons={list.data?.items || []} onOpenWebtoon={rememberScrollPosition} />
           {(totalPages > 1 || page > 1) && (
             <nav className="webtoon-pagination" aria-label="검색 결과 페이지">

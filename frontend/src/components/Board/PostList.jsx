@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom'
 import ProfileLink from '../ProfileLink.jsx'
 import { categories } from '../../constants/categories.js'
 
-export default function PostList({ posts = [], compact = false }) {
-  if (!posts.length) return <p className="muted">게시글이 없습니다.</p>
+export default function PostList({ posts = [], compact = false, emptyMessage = '게시글이 없습니다.' }) {
+  if (!posts.length) return <p className="muted">{emptyMessage}</p>
 
   return (
     <div className={compact ? 'post-list compact' : 'post-list'}>

@@ -44,9 +44,11 @@ export function Board({params}) {
         </div>
       </div>
       <p className="muted board-caption">{categories[category] || '전체 게시판'}</p>
-      <RequestStatus state={list}>
+      <RequestStatus state={list} loadingMessage="게시글을 불러오는 중이에요."
+        errorMessage="게시글을 불러오지 못했어요.">
         {list.data && <>
-          <PostList posts={list.data.items} />
+          <PostList posts={list.data.items}
+            emptyMessage={popular ? '표시할 인기글이 없어요.' : page > 1 ? '이 페이지에 게시글이 없어요.' : '아직 등록된 게시글이 없어요.'} />
           {(page > 1 || list.data.hasNext) && (
             <nav className="board-controls" aria-label="게시글 목록 페이지">
               {page > 1 && <Link className="button" to={pageLink(page - 1)}>이전</Link>}
