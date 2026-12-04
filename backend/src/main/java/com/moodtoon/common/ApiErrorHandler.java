@@ -1,16 +1,50 @@
 package com.moodtoon.common;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.*;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.dao.DataIntegrityViolationException;
+
 import java.util.Map;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
 @RestControllerAdvice
-public class ApiErrorHandler {
+public class ApiErrorHandler extends ResponseEntityExceptionHandler {
+    private static final String SERVER_ERROR = "서버에서 요청을 처리하지 못했습니다.";
+
     @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<Map<String,String>> status(ResponseStatusException e){return ResponseEntity.status(e.getStatusCode()).body(Map.of("message",e.getReason()==null?"요청 실패":e.getReason()));}
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String,String>> invalid(MethodArgumentNotValidException e){return ResponseEntity.badRequest().body(Map.of("message","입력값을 확인하세요."));}
+    public ResponseEntity<Object> status(ResponseStatusException exception, WebRequest request) {
+        return handleExceptionInternal(exception, null, exception.getHeaders(), exception.getStatusCode(), request);
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<Map<String,String>> conflict(DataIntegrityViolationException e){return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message","중복되거나 유효하지 않은 데이터입니다."));}
+    public ResponseEntity<Object> conflict(DataIntegrityViolationException exception, WebRequest request) {
+        return handleExceptionInternal(exception, null, HttpHeaders.EMPTY, HttpStatus.CONFLICT, request);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Object> unexpected(Exception exception, WebRequest request) {
+        return handleExceptionInternal(exception, null, HttpHeaders.EMPTY, HttpStatus.INTERNAL_SERVER_ERROR, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(
+            Exception exception, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String message = "요청을 처리하지 못했습니다.";
+        if (exception instanceof ResponseStatusException response && response.getReason() != null) {
+            message = response.getReason();
+        } else if (status.is5xxServerError()) {
+            logger.error("API request failed (" + status.value() + ")", exception);
+            message = SERVER_ERROR;
+        } else if (exception instanceof DataIntegrityViolationException) {
+            message = "중복되거나 유효하지 않은 데이터입니다.";
+        } else if (status.value() == HttpStatus.BAD_REQUEST.value()) {
+            message = "입력값을 확인하세요.";
+        }
+        return super.handleExceptionInternal(exception, Map.of("message", message), headers, status, request);
+    }
 }
