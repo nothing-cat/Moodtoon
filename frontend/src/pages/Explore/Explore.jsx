@@ -1,6 +1,7 @@
 import {useLayoutEffect, useState} from 'react'
 import {useLocation, useNavigationType, useSearchParams} from 'react-router-dom'
 import {useData} from '../../hooks/useData.js'
+import {useAuth} from '../../context/AuthContext.jsx'
 import {fetchGenres,fetchPlatforms,fetchWebtoonPage} from '../../services/webtoonApi.js'
 import {popularGenres} from '../../services/popularGenres.js'
 import FilterPanel from '../../components/FilterPanel/FilterPanel.jsx'
@@ -12,9 +13,13 @@ import RequestStatus from '../../components/ui/RequestStatus.jsx'
 import './Explore.css'
 
 const PAGE_SIZE = 24
+const LOOKUP_MAX_AGE = 10 * 60_000
+const SEARCH_MAX_AGE = 60_000
+const POPULAR_MAX_AGE = 30_000
 const savedExploreViews = new Map()
 
 export default function Explore() {
+  const {currentUser, isLoading} = useAuth()
   const {key: locationKey} = useLocation()
   const navigationType = useNavigationType()
   const [params, setParams] = useSearchParams()
@@ -31,12 +36,14 @@ export default function Explore() {
   const [input, setInput] = useState(null)
   const savedView = navigationType === 'POP' ? savedExploreViews.get(locationKey) : undefined
   const [showFilters, setShowFilters] = useState(savedView?.showFilters ?? true)
-  const genres = useData(fetchGenres, 'genres', [])
-  const platforms = useData(fetchPlatforms, 'platforms', [])
+  const genres = useData(fetchGenres, 'genres', [], 0, LOOKUP_MAX_AGE)
+  const platforms = useData(fetchPlatforms, 'platforms', [], 0, LOOKUP_MAX_AGE)
   const filters = { keyword, genre, genreGroup: genreGroup?.id, platform, popular, page, size: PAGE_SIZE }
-  const list = useData(() => fetchWebtoonPage(filters), JSON.stringify(filters))
+  const listKey = isLoading ? null : 'explore:' + JSON.stringify([currentUser?.id ?? null, filters])
+  const list = useData(() => fetchWebtoonPage(filters), listKey, null, 0,
+    popular ? POPULAR_MAX_AGE : SEARCH_MAX_AGE)
 
-  const loading = list.loading || (!list.error && showFilters && (genres.loading || platforms.loading))
+  const loading = isLoading || list.loading || (!list.error && showFilters && (genres.loading || platforms.loading))
 
   useLayoutEffect(() => {
     if (!savedView || loading) return
@@ -85,8 +92,8 @@ export default function Explore() {
           onChange={useGenreGroups ? ({genre: group, platform}) => changeFilters({genreGroup: group, platform}) : changeFilters} />
       )}
       <section>
-        <SectionTitle title={list.loading ? '검색 중…' : (list.data?.totalCount ?? 0).toLocaleString() + '개의 웹툰'} compact />
-        <RequestStatus state={list}>
+        <SectionTitle title={isLoading || list.loading ? '검색 중…' : (list.data?.totalCount ?? 0).toLocaleString() + '개의 웹툰'} compact />
+        <RequestStatus state={{...list, loading: isLoading || list.loading}}>
           <WebtoonGrid ranked={popular} rankOffset={(page - 1) * PAGE_SIZE}
             webtoons={list.data?.items || []} onOpenWebtoon={rememberScrollPosition} />
           {(totalPages > 1 || page > 1) && (

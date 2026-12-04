@@ -1,2 +1,8 @@
 import {request} from './apiClient.js'
-export const setFavorite = (id,liked) => request('/webtoons/'+encodeURIComponent(id)+'/favorite',liked?'POST':'DELETE')
+import {invalidateExploreResponses} from './responseCache.js'
+
+export async function setFavorite(id, liked) {
+  const result = await request('/webtoons/' + encodeURIComponent(id) + '/favorite', liked ? 'POST' : 'DELETE')
+  invalidateExploreResponses()
+  return result
+}
