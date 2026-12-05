@@ -2,6 +2,7 @@ package com.moodtoon.postcomment;
 
 import com.moodtoon.auth.SessionUser;
 import com.moodtoon.common.AccessService;
+import com.moodtoon.activity.ActivityLog;
 import com.moodtoon.post.PostService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.data.domain.Pageable;
@@ -29,11 +30,13 @@ public class PostCommentController {
     private final PostCommentRepository comments;
     private final AccessService access;
     private final PostService posts;
+    private final ActivityLog activityLog;
 
-    public PostCommentController(PostCommentRepository comments, AccessService access, PostService posts) {
+    public PostCommentController(PostCommentRepository comments, AccessService access, PostService posts, ActivityLog activityLog) {
         this.comments = comments;
         this.access = access;
         this.posts = posts;
+        this.activityLog = activityLog;
     }
 
     public record Input(String content) {
@@ -93,7 +96,9 @@ public class PostCommentController {
         comment.setUser(user);
         comment.setPost(posts.require(id));
         comment.setContent(AccessService.nonblank(input.content()));
-        return toDto(comments.saveAndFlush(comment));
+        comments.saveAndFlush(comment);
+        activityLog.record(user, ActivityLog.Action.CREATE_POST_COMMENT, comment.getId());
+        return toDto(comment);
     }
 
     @PutMapping("/post-comments/{id}")
@@ -102,14 +107,18 @@ public class PostCommentController {
         var comment = require(id);
         access.owner(user, comment.getUser(), false);
         comment.setContent(AccessService.nonblank(input.content()));
-        return toDto(comments.saveAndFlush(comment));
+        comments.saveAndFlush(comment);
+        activityLog.record(user, ActivityLog.Action.UPDATE_POST_COMMENT, comment.getId());
+        return toDto(comment);
     }
 
     @DeleteMapping("/post-comments/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id, HttpServletRequest request) {
         var comment = require(id);
-        access.owner(access.require(SessionUser.require(request)), comment.getUser(), true);
+        var user = access.require(SessionUser.require(request));
+        access.owner(user, comment.getUser(), true);
         comments.delete(comment);
+        activityLog.record(user, ActivityLog.Action.DELETE_POST_COMMENT, comment.getId());
     }
 }

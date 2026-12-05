@@ -1,5 +1,6 @@
 package com.moodtoon.post;
 import com.moodtoon.common.AccessService;
+import com.moodtoon.activity.ActivityLog;
 import com.moodtoon.user.*;
 import com.moodtoon.webtoon.WebtoonService;
 import com.moodtoon.postcomment.PostCommentRepository;
@@ -22,15 +23,17 @@ public class PostService {
     private final AccessService access;
     private final WebtoonService webtoons;
     private final JdbcTemplate jdbc;
+    private final ActivityLog activityLog;
 
     public PostService(PostRepository posts, PostLikeRepository likes, PostCommentRepository comments,
-                       AccessService access, WebtoonService webtoons, JdbcTemplate jdbc) {
+                       AccessService access, WebtoonService webtoons, JdbcTemplate jdbc, ActivityLog activityLog) {
         this.posts = posts;
         this.likes = likes;
         this.comments = comments;
         this.access = access;
         this.webtoons = webtoons;
         this.jdbc = jdbc;
+        this.activityLog = activityLog;
     }
 
     public record PostDto(Long id, UUID userId, String username, String webtoonId, PostCategory category,
@@ -149,7 +152,9 @@ public class PostService {
         Post post = new Post();
         post.setUser(user);
         apply(post, input, user);
-        return dto(posts.saveAndFlush(post), actor);
+        posts.saveAndFlush(post);
+        activityLog.record(user, ActivityLog.Action.CREATE_POST, post.getId());
+        return dto(post, actor);
     }
 
     public PostDto update(Long id, Input input, UUID actor) {
@@ -157,13 +162,17 @@ public class PostService {
         Post post = require(id);
         access.owner(user, post.getUser(), false);
         apply(post, input, user);
-        return dto(posts.saveAndFlush(post), actor);
+        posts.saveAndFlush(post);
+        activityLog.record(user, ActivityLog.Action.UPDATE_POST, post.getId());
+        return dto(post, actor);
     }
 
     public void delete(Long id, UUID actor) {
         Post post = require(id);
-        access.owner(access.require(actor), post.getUser(), true);
+        var user = access.require(actor);
+        access.owner(user, post.getUser(), true);
         posts.delete(post);
+        activityLog.record(user, ActivityLog.Action.DELETE_POST, post.getId());
     }
 
     public void like(Long id, UUID actor, boolean add) {

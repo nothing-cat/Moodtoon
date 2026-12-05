@@ -2,6 +2,7 @@ package com.moodtoon.comment;
 
 import com.moodtoon.auth.SessionUser;
 import com.moodtoon.common.AccessService;
+import com.moodtoon.activity.ActivityLog;
 import com.moodtoon.webtoon.WebtoonService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.data.domain.Pageable;
@@ -32,19 +33,21 @@ public class CommentController {
     private final AccessService access;
     private final WebtoonService webtoons;
     private final JdbcTemplate jdbc;
+    private final ActivityLog activityLog;
 
     public CommentController(
         CommentRepository comments,
         CommentLikeRepository likes,
         AccessService access,
         WebtoonService webtoons,
-        JdbcTemplate jdbc
+        JdbcTemplate jdbc, ActivityLog activityLog
     ) {
         this.comments = comments;
         this.likes = likes;
         this.access = access;
         this.webtoons = webtoons;
         this.jdbc = jdbc;
+        this.activityLog = activityLog;
     }
 
     public record Input(String text) {
@@ -108,7 +111,9 @@ public class CommentController {
         comment.setUser(user);
         comment.setWebtoon(webtoons.require(id));
         comment.setText(AccessService.nonblank(input.text()));
-        return toDto(comments.saveAndFlush(comment), user.getId());
+        comments.saveAndFlush(comment);
+        activityLog.record(user, ActivityLog.Action.CREATE_WEBTOON_COMMENT, comment.getId());
+        return toDto(comment, user.getId());
     }
 
     @PutMapping("/comments/{id}")
@@ -117,15 +122,19 @@ public class CommentController {
         var comment = require(id);
         access.owner(user, comment.getUser(), false);
         comment.setText(AccessService.nonblank(input.text()));
-        return toDto(comments.saveAndFlush(comment), user.getId());
+        comments.saveAndFlush(comment);
+        activityLog.record(user, ActivityLog.Action.UPDATE_WEBTOON_COMMENT, comment.getId());
+        return toDto(comment, user.getId());
     }
 
     @DeleteMapping("/comments/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id, HttpServletRequest request) {
         var comment = require(id);
-        access.owner(access.require(SessionUser.require(request)), comment.getUser(), true);
+        var user = access.require(SessionUser.require(request));
+        access.owner(user, comment.getUser(), true);
         comments.delete(comment);
+        activityLog.record(user, ActivityLog.Action.DELETE_WEBTOON_COMMENT, comment.getId());
     }
 
     private void toggle(Long id, HttpServletRequest request, boolean add) {

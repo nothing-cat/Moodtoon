@@ -7,6 +7,7 @@ import {fetchGenres, fetchPlatforms} from '../../services/webtoonApi.js'
 import RequestStatus from '../../components/ui/RequestStatus.jsx'
 import ProfileLink from '../../components/ProfileLink.jsx'
 import Statistics from './Statistics.jsx'
+import ActivityLogs from './ActivityLogs.jsx'
 import BannerForm from './BannerForm.jsx'
 import './Admin.css'
 
@@ -334,6 +335,7 @@ const adminTabs = [
   {id: 'members', label: '회원 관리', Panel: Members},
   {id: 'banner', label: '홈 배너 편집', Panel: BannerForm},
   {id: 'statistics', label: '이용자 통계', Panel: Statistics},
+  {id: 'activity', label: '활동 기록', Panel: ActivityLogs},
 ]
 
 // 탭은 관리 기능별로 화면을 나눕니다. 관리자 권한은 API에서도 확인합니다.
@@ -380,6 +382,6 @@ export default function Admin() {
       id={'admin-panel-' + id}
       aria-labelledby={'admin-tab-' + id}
       hidden={activeTab !== id}
-     >{id !== 'statistics' || activeTab === id ? <Panel /> : null}</div>)}
+     >{(id !== 'statistics' && id !== 'activity') || activeTab === id ? <Panel /> : null}</div>)}
   </div>
 }

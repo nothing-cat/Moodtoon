@@ -2,6 +2,7 @@ package com.moodtoon.admin;
 
 import com.moodtoon.auth.SessionUser;
 import com.moodtoon.common.AccessService;
+import com.moodtoon.activity.ActivityLog;
 import com.moodtoon.kmas.KmasImporter;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
@@ -24,10 +25,13 @@ public class AdminController {
     private final AccessService access;
     private final KmasImporter kmas;
 
-    public AdminController(JdbcTemplate jdbc, AccessService access, KmasImporter kmas) {
+    private final ActivityLog activityLog;
+
+    public AdminController(JdbcTemplate jdbc, AccessService access, KmasImporter kmas, ActivityLog activityLog) {
         this.jdbc = jdbc;
         this.access = access;
         this.kmas = kmas;
+        this.activityLog = activityLog;
     }
 
     @GetMapping("/admin/webtoons/kmas-import")
@@ -163,9 +167,11 @@ public class AdminController {
     }
 
     @PutMapping("/admin/users/{id}/block")
+    @Transactional
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void blockMember(@PathVariable UUID id, @RequestBody BlockInput input, HttpServletRequest request) {
-        requireAdmin(request);
+        var admin = access.require(SessionUser.require(request));
+        requireAdmin(admin);
         if (input.blocked() == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "차단 상태를 입력해 주세요.");
         Integer hours = input.hours();
         if (hours != null && (!input.blocked() || !List.of(1, 24, 168).contains(hours))) {
@@ -176,6 +182,7 @@ public class AdminController {
             "update public.users set is_blocked=?, blocked_until=? where id=? and role='USER'",
             input.blocked(), until, id);
         if (updated == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "관리할 수 있는 회원이 없습니다.");
+        activityLog.record(admin, input.blocked() ? ActivityLog.Action.BLOCK_USER : ActivityLog.Action.UNBLOCK_USER, id);
     }
 
     @GetMapping("/banner")
@@ -229,7 +236,11 @@ public class AdminController {
     }
 
     private void requireAdmin(HttpServletRequest request) {
-        if (access.require(SessionUser.require(request)).getRole() != com.moodtoon.user.UserRole.ADMIN) {
+        requireAdmin(access.require(SessionUser.require(request)));
+    }
+
+    private void requireAdmin(com.moodtoon.user.User user) {
+        if (user.getRole() != com.moodtoon.user.UserRole.ADMIN) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "관리자 권한이 필요합니다.");
         }
     }
