@@ -12,6 +12,19 @@ public interface FavoriteWebtoonRepository extends JpaRepository<FavoriteWebtoon
     long countByWebtoon_Id(String webtoonId);
 
     @Query(value = """
+        select related.webtoon_id
+        from public.favorite_webtoons source
+        join public.favorite_webtoons related on related.user_id = source.user_id
+        where source.webtoon_id = :webtoonId
+          and related.webtoon_id <> :webtoonId
+        group by related.webtoon_id
+        having count(distinct related.user_id) >= 3
+        order by count(distinct related.user_id) desc, related.webtoon_id asc
+        limit 4
+        """, nativeQuery = true)
+    List<String> findAlsoLikedWebtoonIds(@Param("webtoonId") String webtoonId);
+
+    @Query(value = """
         select f.webtoon_id as "webtoonId", count(*) as "likeCount"
         from public.favorite_webtoons f join public.webtoons w on w.id = f.webtoon_id
         where (:genre = '' or w.genre_id = :genre)

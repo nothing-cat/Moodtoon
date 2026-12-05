@@ -58,6 +58,11 @@ public class WebtoonController {
         return queries.search(keyword, genre, genreGroup, platform, page, size, popular, SessionUser.id(request));
     }
 
+    @GetMapping("/{id}/also-liked")
+    public List<WebtoonDto> alsoLiked(@PathVariable String id) {
+        return service.alsoLiked(id);
+    }
+
     @GetMapping("/{id}")
     public WebtoonDto detail(@PathVariable String id, HttpServletRequest request) {
         return service.detail(id, SessionUser.id(request));

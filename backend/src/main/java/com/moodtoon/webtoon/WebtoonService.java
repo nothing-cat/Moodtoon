@@ -36,4 +36,16 @@ public class WebtoonService {
         if(userId!=null) favorites.findById(new FavoriteWebtoonId(userId,id)).ifPresent(f->f.setLastClickedAt(OffsetDateTime.now()));
         return dto(w,userId);
     }
+
+    @Transactional(readOnly = true)
+    public List<WebtoonDto> alsoLiked(String id) {
+        var recommendations = favorites.findAlsoLikedWebtoonIds(id);
+        var worksById = new HashMap<String, Webtoon>();
+        webtoons.findAllById(recommendations).forEach(webtoon -> worksById.put(webtoon.getId(), webtoon));
+        return recommendations.stream()
+            .map(worksById::get)
+            .filter(Objects::nonNull)
+            .map(webtoon -> dto(webtoon, null))
+            .toList();
+    }
 }

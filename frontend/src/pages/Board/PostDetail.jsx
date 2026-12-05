@@ -68,8 +68,10 @@ export function PostDetail({ id }) {
                 <span>{categories[post.category]} · <ProfileLink userId={post.userId}>{post.username}</ProfileLink> · {post.createdAt?.slice(0, 10).replaceAll('-', '.')}</span>
                 <small>조회 {post.viewCount || 0} · 좋아요 {reaction.count} · 댓글 {post.commentCount || 0}</small>
               </div>
-              {post.webtoonId && (
-                <Link className="review-link" to={'/webtoon/' + encodeURIComponent(post.webtoonId)}>리뷰 대상 웹툰 보기 →</Link>
+              {post.category === 'REVIEW' && post.webtoonId && post.webtoonTitle && (
+                <Link className="review-link" to={'/webtoon/' + encodeURIComponent(post.webtoonId)}>
+                  리뷰 대상 웹툰 · {post.webtoonTitle} →
+                </Link>
               )}
               <p className="body-text">{post.content}</p>
               <div className="like-center">

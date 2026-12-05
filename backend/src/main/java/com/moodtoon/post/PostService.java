@@ -36,7 +36,8 @@ public class PostService {
         this.activityLog = activityLog;
     }
 
-    public record PostDto(Long id, UUID userId, String username, String webtoonId, PostCategory category,
+    public record PostDto(Long id, UUID userId, String username, String webtoonId, String webtoonTitle,
+                          PostCategory category,
                           String title, String content, long viewCount, long likeCount, long commentCount,
                           boolean isLiked, OffsetDateTime createdAt, OffsetDateTime updatedAt) {}
     public record Input(PostCategory category, String title, String content, String webtoonId) {}
@@ -49,8 +50,10 @@ public class PostService {
 
     public PostDto dto(Post post, UUID viewer) {
         Long id = post.getId();
+        var webtoon = post.getWebtoon();
         return new PostDto(id, post.getUser().getId(), post.getUser().getDisplayName(),
-            post.getWebtoon() == null ? null : post.getWebtoon().getId(), post.getCategory(),
+            webtoon == null ? null : webtoon.getId(), webtoon == null ? null : webtoon.getTitle(),
+            post.getCategory(),
             post.getTitle(), post.getContent(), post.getViewCount(), likes.countByPost_Id(id),
             comments.countByPost_Id(id), viewer != null && likes.existsByPost_IdAndUser_Id(id, viewer),
             post.getCreatedAt(), post.getUpdatedAt());
@@ -98,12 +101,13 @@ public class PostService {
                 limit ? offset ?
             )
             select p.id, p.user_id, u.nickname,
-                   p.webtoon_id, p.category, p.title, p.content, p.view_count,
+                   p.webtoon_id, w.title as webtoon_title, p.category, p.title, p.content, p.view_count,
                    %s as like_count,
                    (select count(*) from public.post_comments where post_id = p.id) as comment_count,
                    exists(select 1 from public.post_likes where post_id = p.id and user_id = ?) as liked,
                    p.created_at, p.updated_at
             from selected p join public.users u on u.id = p.user_id
+            left join public.webtoons w on w.id = p.webtoon_id
             order by p.rank desc, p.id desc
             """.formatted(rank, likesColumn), POST_ROW, categoryName, categoryName, excludeNotices,
             limit, offset, viewer);
@@ -112,7 +116,8 @@ public class PostService {
     private static final RowMapper<PostDto> POST_ROW = (row, index) -> {
         UUID authorId = row.getObject("user_id", UUID.class);
         return new PostDto(row.getLong("id"), authorId, User.displayName(authorId, row.getString("nickname")),
-            row.getString("webtoon_id"), PostCategory.valueOf(row.getString("category")),
+            row.getString("webtoon_id"), row.getString("webtoon_title"),
+            PostCategory.valueOf(row.getString("category")),
             row.getString("title"), row.getString("content"), row.getLong("view_count"),
             row.getLong("like_count"), row.getLong("comment_count"), row.getBoolean("liked"),
             row.getObject("created_at", OffsetDateTime.class), row.getObject("updated_at", OffsetDateTime.class));

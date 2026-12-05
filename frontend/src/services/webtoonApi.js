@@ -7,6 +7,7 @@ export const fetchPopularWebtoons = async (filters={}) => {
 }
 export const fetchWebtoonById = id => request(path(id))
 export const fetchReviews = id => request(path(id)+'/reviews')
+export const fetchAlsoLikedWebtoons = id => request(path(id)+'/also-liked')
 export const fetchGenres = () => request('/genres')
 export const fetchPlatforms = () => request('/platforms')
 

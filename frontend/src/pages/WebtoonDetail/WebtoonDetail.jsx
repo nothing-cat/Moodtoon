@@ -5,9 +5,10 @@ import { useData } from "../../hooks/useData.js";
 import { useOptimisticReaction } from "../../hooks/useOptimisticReaction.js";
 import PostList from '../../components/Board/PostList.jsx'
 import RequestStatus from '../../components/ui/RequestStatus.jsx'
-import { fetchWebtoonById, fetchReviews } from "../../services/webtoonApi.js";
+import { fetchAlsoLikedWebtoons, fetchWebtoonById, fetchReviews } from "../../services/webtoonApi.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import CommentList from "../../components/Comment/CommentList.jsx";
+import WebtoonGrid from "../../components/Webtoon/WebtoonGrid.jsx";
 import "./WebtoonDetail.css";
 
 
@@ -20,6 +21,10 @@ function WebtoonDetail() {
   // 로그인한 사용자 정보와 프로필 수정 함수 가져오기
   const { currentUser } = useAuth();
   const reviews = useData(()=>fetchReviews(id),"reviews:"+id, []);
+  const [recommendationVersion, refreshRecommendations] = useState(0);
+  const recommendations = useData(
+    () => fetchAlsoLikedWebtoons(id), "also-liked:" + id, [], recommendationVersion,
+  );
 
   const { data: webtoon, loading } = useData(
     () => fetchWebtoonById(id),
@@ -56,6 +61,7 @@ function WebtoonDetail() {
 
     return bookmark.toggle(webtoon.id, reaction, async active => {
       const updated = await setFavorite(webtoon.id, active);
+      refreshRecommendations(version => version + 1);
       return { active: updated.isFavorite, count: updated.likeCount };
     });
   }
@@ -114,6 +120,12 @@ function WebtoonDetail() {
         </div>
       </section>
 
+      {recommendations.data?.length > 0 && (
+        <section className="card community-panel">
+          <h2>이 작품을 좋아한 독자가 함께 좋아한 웹툰</h2>
+          <WebtoonGrid webtoons={recommendations.data} />
+        </section>
+      )}
       <CommentList key={webtoon.id} webtoonId={webtoon.id} />
       <section className="card community-panel"><h2>관련 리뷰</h2><RequestStatus state={reviews}><PostList posts={reviews.data||[]}/></RequestStatus>{currentUser && !currentUser.blocked && <Link className="text-link" to={"/board/write?category=REVIEW&webtoonId="+encodeURIComponent(webtoon.id)}>리뷰 작성 →</Link>}</section>
     </div>

@@ -1,6 +1,7 @@
 package com.moodtoon.auth;
 import com.moodtoon.user.*;
 import jakarta.servlet.http.HttpServletRequest;
+import java.nio.charset.StandardCharsets;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -11,9 +12,16 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api")
 public class AuthController {
+    private static final String USERNAME_PATTERN = "[a-z0-9_]{4,20}";
     private final UserRepository users;
+    private final LoginAttemptService loginAttempts;
     private final BCryptPasswordEncoder encoder=new BCryptPasswordEncoder();
-    public AuthController(UserRepository users){this.users=users;}
+    private final String dummyPasswordHash = encoder.encode(UUID.randomUUID().toString());
+
+    public AuthController(UserRepository users, LoginAttemptService loginAttempts) {
+        this.users = users;
+        this.loginAttempts = loginAttempts;
+    }
     public record Credentials(String username,String password){}
     public record UserDto(UUID id,String username,UserRole role,String nickname,boolean blocked,java.time.OffsetDateTime blockedUntil){}
     public record NicknameInput(String nickname){}
@@ -21,16 +29,33 @@ public class AuthController {
     @PostMapping("/auth/signup")
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String,String> signup(@RequestBody Credentials c){
-        if(c.username()==null||!c.username().matches("[a-z0-9_]{4,20}")||c.password()==null||c.password().length()<8||c.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"아이디 4~20자, 비밀번호 8자 이상(72바이트 이하)을 입력하세요.");
+        if(c.username()==null||!c.username().matches(USERNAME_PATTERN)||c.password()==null||c.password().length()<8||c.password().getBytes(StandardCharsets.UTF_8).length>72)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"아이디 4~20자, 비밀번호 8자 이상(72바이트 이하)을 입력하세요.");
         if(users.existsByUsername(c.username()))throw new ResponseStatusException(HttpStatus.CONFLICT,"이미 존재하는 아이디입니다.");
         User u=new User();u.setUsername(c.username());u.setPasswordHash(encoder.encode(c.password()));users.save(u);return Map.of("message","가입 완료");
     }
     @PostMapping("/auth/login")
     public UserDto login(@RequestBody Credentials c,HttpServletRequest request){
-        User u=c.username()==null?null:users.findByUsername(c.username()).orElse(null);
-        if(u==null||c.password()==null||c.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72||!encoder.matches(c.password(),u.getPasswordHash()))throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"아이디 또는 비밀번호가 올바르지 않습니다.");
+        String username = c.username();
+        if (username == null || !username.matches(USERNAME_PATTERN)) throw invalidCredentials();
+
+        loginAttempts.checkAllowed(username);
+        User u = users.findByUsername(username).orElse(null);
+        String password = c.password();
+        String hash = u == null ? dummyPasswordHash : u.getPasswordHash();
+        boolean matches = password != null && password.getBytes(StandardCharsets.UTF_8).length <= 72
+            && encoder.matches(password, hash);
+        if (u == null || !matches) {
+            loginAttempts.recordFailure(username);
+            throw invalidCredentials();
+        }
+
+        loginAttempts.recordSuccess(username);
         var previous=request.getSession(false);if(previous!=null)previous.invalidate();
         request.getSession(true).setAttribute(SessionUser.KEY,u.getId());return dto(u);
+    }
+
+    private static ResponseStatusException invalidCredentials() {
+        return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다.");
     }
     @PostMapping("/auth/logout") @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(HttpServletRequest request){var session=request.getSession(false);if(session!=null)session.invalidate();}

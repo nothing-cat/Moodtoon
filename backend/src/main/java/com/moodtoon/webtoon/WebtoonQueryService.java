@@ -6,10 +6,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import java.util.*;
+import java.util.regex.Pattern;
 
 @Service
 @Transactional(readOnly=true)
 public class WebtoonQueryService {
+    private static final Pattern WHITESPACE = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
     private final NamedParameterJdbcTemplate jdbc;
     public WebtoonQueryService(NamedParameterJdbcTemplate jdbc){this.jdbc=jdbc;}
     public WebtoonPage search(String keyword,String genre,String platform,int page,int size,boolean popular,UUID user){
@@ -18,13 +20,24 @@ public class WebtoonQueryService {
 
     public WebtoonPage search(String keyword,String genre,String genreGroup,String platform,int page,int size,boolean popular,UUID user){
         if(page<1||size<1||size>100)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"페이지는 1 이상, 크기는 1~100이어야 합니다.");
-        var params=new MapSqlParameterSource().addValue("keyword","%"+keyword.toLowerCase(Locale.ROOT).replace("!","!!").replace("%","!%").replace("_","!_")+"%")
+        String compactKeyword = WHITESPACE.matcher(keyword).replaceAll("").toLowerCase(Locale.ROOT);
+        var params=new MapSqlParameterSource()
             .addValue("genre",genre).addValue("platform",platform).addValue("size",size).addValue("offset",(long)(page-1)*size).addValue("user",user,java.sql.Types.OTHER);
         String where="""
-             where (lower(w.title) like :keyword escape '!' or lower(coalesce(w.picture_writer,'')) like :keyword escape '!' or lower(coalesce(w.story_writer,'')) like :keyword escape '!')
-             and (:genre='' or w.genre_id=:genre)
+             where (:genre='' or w.genre_id=:genre)
              and (:platform='' or exists(select 1 from public.webtoon_platforms x where x.webtoon_id=w.id and x.platform_id=:platform))
             """;
+        if (!compactKeyword.isEmpty()) {
+            String escapedKeyword = compactKeyword.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+            params.addValue("keyword", "%" + escapedKeyword + "%");
+            where += """
+                and (
+                  lower(regexp_replace(w.title, '[[:space:]]+', '', 'g')) like :keyword escape '!'
+                  or lower(regexp_replace(w.picture_writer, '[[:space:]]+', '', 'g')) like :keyword escape '!'
+                  or lower(regexp_replace(w.story_writer, '[[:space:]]+', '', 'g')) like :keyword escape '!'
+                )
+                """;
+        }
         if (!genreGroup.isBlank()) {
             params.addValue("genreNames", PopularGenreGroups.namesFor(genreGroup));
             where += genreGroup.equals("other") ? " and not exists (" : " and exists (";
