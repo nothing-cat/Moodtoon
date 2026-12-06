@@ -1,11 +1,38 @@
 package com.moodtoon.auth;
+
+import com.moodtoon.common.AccessService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import java.util.UUID;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.HttpStatus;
+
 public final class SessionUser {
-    private SessionUser(){}
-    public static final String KEY="moodtoon.userId";
-    public static UUID id(HttpServletRequest request){var s=request.getSession(false);return s==null?null:(UUID)s.getAttribute(KEY);}
-    public static UUID require(HttpServletRequest request){UUID id=id(request);if(id==null)throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"로그인이 필요합니다.");return id;}
+    private static final String KEY = "moodtoon.userId";
+
+    private SessionUser() {
+    }
+
+    public static UUID id(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        return session == null ? null : (UUID) session.getAttribute(KEY);
+    }
+
+    public static UUID require(HttpServletRequest request) {
+        UUID userId = id(request);
+        if (userId == null) {
+            throw AccessService.loginRequired();
+        }
+        return userId;
+    }
+
+    static void start(HttpServletRequest request, UUID userId) {
+        end(request);
+        request.getSession(true).setAttribute(KEY, userId);
+    }
+
+    static void end(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+    }
 }

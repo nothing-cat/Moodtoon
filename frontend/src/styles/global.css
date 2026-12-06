@@ -23,15 +23,6 @@
   place-items: center;
 }
 
-.choice-grid {
-  display: flex;
-  flex-wrap: wrap;
-
-  gap: 14px;
-
-  margin-top: 18px;
-}
-
 
 /*-------------------
 공통 입력 필드 스타일 
@@ -79,8 +70,7 @@
 --------------*/
 .page-heading p,
 .detail-info p,
-.profile-hero p,
-.profile-panel p {
+.profile-hero p {
   color: var(--muted);
   line-height: 1.75;
 }
@@ -123,16 +113,8 @@
   z-index: 1;
 }
 
-.info-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 18px;
-}
-
 .info-card h2,
-.quiz-panel h3,
-.profile-panel h2 {
+.quiz-panel h3 {
   margin: 0;
 }
 

@@ -1,6 +1,5 @@
 package com.moodtoon.common;
 
-import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -35,16 +34,16 @@ public class ApiErrorHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleExceptionInternal(
             Exception exception, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         String message = "요청을 처리하지 못했습니다.";
-        if (exception instanceof ResponseStatusException response && response.getReason() != null) {
-            message = response.getReason();
-        } else if (status.is5xxServerError()) {
+        if (status.is5xxServerError()) {
             logger.error("API request failed (" + status.value() + ")", exception);
             message = SERVER_ERROR;
+        } else if (exception instanceof ResponseStatusException response && response.getReason() != null) {
+            message = response.getReason();
         } else if (exception instanceof DataIntegrityViolationException) {
             message = "중복되거나 유효하지 않은 데이터입니다.";
         } else if (status.value() == HttpStatus.BAD_REQUEST.value()) {
             message = "입력값을 확인하세요.";
         }
-        return super.handleExceptionInternal(exception, Map.of("message", message), headers, status, request);
+        return super.handleExceptionInternal(exception, new ApiError(message), headers, status, request);
     }
 }

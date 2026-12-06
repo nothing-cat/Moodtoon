@@ -1,5 +1,6 @@
 package com.moodtoon.auth;
 
+import com.moodtoon.common.ApiErrorHandler;
 import com.moodtoon.config.SecurityConfig;
 import com.moodtoon.config.WebConfig;
 import com.moodtoon.user.UserRepository;
@@ -12,6 +13,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.FilterChainProxy;
@@ -20,13 +22,17 @@ import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringJUnitWebConfig(CsrfProtectionTest.TestConfig.class)
@@ -43,7 +49,10 @@ class CsrfProtectionTest {
 
     @Test
     void writeRequiresTokenFromTheSameSession() throws Exception {
-        mvc.perform(post("/api/test-write")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/test-write"))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith("application/json"))
+                .andExpect(jsonPath("$.message").isNotEmpty());
 
         var tokenResponse = mvc.perform(get("/api/auth/csrf"))
                 .andExpect(status().isOk())
@@ -58,10 +67,17 @@ class CsrfProtectionTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void serverErrorHidesInternalReason() throws Exception {
+        mvc.perform(get("/api/test-error"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.message").value("서버에서 요청을 처리하지 못했습니다."));
+    }
+
     @TestConfiguration
     @EnableWebMvc
     @EnableWebSecurity
-    @Import({SecurityConfig.class, WebConfig.class, CsrfController.class, WriteController.class})
+    @Import({SecurityConfig.class, WebConfig.class, ApiErrorHandler.class, CsrfController.class, WriteController.class})
     static class TestConfig {
         @Bean
         UserRepository users() {
@@ -87,5 +103,10 @@ class CsrfProtectionTest {
     static class WriteController {
         @PostMapping("/api/test-write")
         void write() {}
+
+        @GetMapping("/api/test-error")
+        void fail() {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "internal detail");
+        }
     }
 }

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import ProfileLink from '../ProfileLink.jsx'
 import CommentDate from '../Comment/CommentDate.jsx'
+import CommentFormAccess from '../Comment/CommentFormAccess.jsx'
 import RequestStatus from '../ui/RequestStatus.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useData } from '../../hooks/useData.js'
@@ -54,9 +55,10 @@ export default function PostComments({ postId, onChange }) {
 
   return (
     <>
-      {currentUser?.blocked ? (
-        <p className="muted">차단 기간에는 댓글을 작성하거나 수정할 수 없습니다.</p>
-      ) : currentUser ? (
+      <CommentFormAccess
+        className="muted"
+        signedOut={<>댓글 작성은 <Link to="/login">로그인</Link> 후 가능합니다.</>}
+      >
         <form className="board-comment-form" onSubmit={handleSubmit}>
           <textarea
             aria-label="댓글"
@@ -74,9 +76,7 @@ export default function PostComments({ postId, onChange }) {
             </button>
           </div>
         </form>
-      ) : (
-        <p className="muted">댓글 작성은 <Link to="/login">로그인</Link> 후 가능합니다.</p>
-      )}
+      </CommentFormAccess>
       {error && <p className="error" role="alert">{error}</p>}
       <RequestStatus state={list}>
         {!comments.length && <p className="muted">아직 댓글이 없습니다.</p>}

@@ -1,8 +1,8 @@
-import {request} from './apiClient.js'
-import {invalidateExploreResponses} from './responseCache.js'
+import { resourcePath, setReaction } from './apiClient.js'
+import { invalidateExploreResponses } from './responseCache.js'
 
 export async function setFavorite(id, liked) {
-  const result = await request('/webtoons/' + encodeURIComponent(id) + '/favorite', liked ? 'POST' : 'DELETE')
+  const result = await setReaction(resourcePath('/webtoons', id) + '/favorite', liked)
   invalidateExploreResponses()
   return result
 }

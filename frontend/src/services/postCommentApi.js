@@ -1,7 +1,9 @@
-import {request} from './apiClient.js'
-const list = id => '/posts/'+encodeURIComponent(id)+'/comments'
-const item = id => '/post-comments/'+encodeURIComponent(id)
-export const fetchPostComments = id => request(list(id))
-export const createPostComment = (id,content) => request(list(id),'POST',{content})
-export const updatePostComment = (id,content) => request(item(id),'PUT',{content})
-export const deletePostComment = id => request(item(id),'DELETE')
+import { resourcePath, request } from './apiClient.js'
+
+const postCommentsPath = postId => resourcePath('/posts', postId) + '/comments'
+const postCommentPath = commentId => resourcePath('/post-comments', commentId)
+
+export const fetchPostComments = postId => request(postCommentsPath(postId))
+export const createPostComment = (postId, content) => request(postCommentsPath(postId), 'POST', { content })
+export const updatePostComment = (commentId, content) => request(postCommentPath(commentId), 'PUT', { content })
+export const deletePostComment = commentId => request(postCommentPath(commentId), 'DELETE')

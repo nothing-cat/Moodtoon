@@ -2,7 +2,6 @@ package com.moodtoon.admin;
 
 import com.moodtoon.auth.SessionUser;
 import com.moodtoon.common.AccessService;
-import com.moodtoon.user.UserRole;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -11,7 +10,12 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
@@ -43,9 +47,7 @@ public class VisitorStatisticsController {
 
     @GetMapping("/admin/statistics")
     public ResponseEntity<Statistics> statistics(HttpServletRequest request) {
-        if (access.require(SessionUser.require(request)).getRole() != UserRole.ADMIN) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "관리자 권한이 필요합니다.");
-        }
+        access.requireAdmin(SessionUser.id(request));
         LocalDate today = LocalDate.now(SEOUL);
         Statistics counts = jdbc.queryForObject("""
             select (select count(*) from public.daily_visitors where visit_date=?) as daily_visitors,

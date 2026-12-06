@@ -1,4 +1,4 @@
-const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/,'')
+const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
 const readOnlyMethods = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE'])
 let pendingCsrfToken
 
@@ -6,7 +6,10 @@ function fetchCsrfToken() {
   if (!pendingCsrfToken) {
     pendingCsrfToken = fetch(base + '/auth/csrf', { credentials: 'include', cache: 'no-store' })
       .then(async response => {
-        if (!response.ok) throw new Error('보안 토큰 요청 실패 (' + response.status + ')')
+        if (!response.ok) {
+          const error = await response.json().catch(() => null)
+          throw responseError(error, '보안 토큰 요청 실패 (' + response.status + ')')
+        }
         return response.json()
       })
       .finally(() => {
@@ -17,7 +20,7 @@ function fetchCsrfToken() {
   return pendingCsrfToken
 }
 
-export async function request(path, method='GET', body) {
+export async function request(path, method = 'GET', body) {
   const headers = new Headers()
   if (body) headers.set('Content-Type', 'application/json')
   if (!readOnlyMethods.has(method.toUpperCase())) {
@@ -32,8 +35,27 @@ export async function request(path, method='GET', body) {
     headers,
     body: body ? JSON.stringify(body) : undefined,
   })
-  const data=response.status===204?null:await response.json().catch(()=>null)
-  if(!response.ok) throw new Error(data?.message || '요청 실패 ('+response.status+')')
+  const data = response.status === 204
+    ? null
+    : await response.json().catch(() => null)
+  if (!response.ok) throw responseError(data, '요청 실패 (' + response.status + ')')
   return data
 }
-export const query=(params)=>{const q=new URLSearchParams(Object.entries(params).filter(([,v])=>v!==''&&v!=null));return q.size?'?'+q:''}
+function responseError(data, fallback) {
+  const message = typeof data?.message === 'string' && data.message ? data.message : fallback
+  return new Error(message)
+}
+
+export function query(params) {
+  const entries = Object.entries(params).filter(([, value]) => value !== '' && value != null)
+  const searchParams = new URLSearchParams(entries)
+  return searchParams.size ? '?' + searchParams : ''
+}
+
+export function resourcePath(collection, id) {
+  return collection + '/' + encodeURIComponent(id)
+}
+
+export function setReaction(path, active) {
+  return request(path, active ? 'POST' : 'DELETE')
+}
