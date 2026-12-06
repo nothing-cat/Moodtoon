@@ -25,6 +25,12 @@ public class AuthController {
     public record Credentials(String username,String password){}
     public record UserDto(UUID id,String username,UserRole role,String nickname,boolean blocked,java.time.OffsetDateTime blockedUntil){}
     public record NicknameInput(String nickname){}
+    public record PasswordInput(String currentPassword, String newPassword) {
+        @Override
+        public String toString() {
+            return "PasswordInput[redacted]";
+        }
+    }
     private UserDto dto(User u){return new UserDto(u.getId(),u.getUsername(),u.getRole(),u.getNickname(),u.isBlocked(),u.getBlockedUntil());}
     @PostMapping("/auth/signup")
     @ResponseStatus(HttpStatus.CREATED)
@@ -59,6 +65,41 @@ public class AuthController {
     }
     @PostMapping("/auth/logout") @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(HttpServletRequest request){var session=request.getSession(false);if(session!=null)session.invalidate();}
+    @PutMapping("/users/me/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(@RequestBody PasswordInput input, HttpServletRequest request) {
+        var session = request.getSession(false);
+        UUID id = SessionUser.require(request);
+        User user = users.findById(id).orElseThrow(() ->
+            new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
+        String newPassword = input.newPassword();
+        if (newPassword == null || newPassword.length() < 8 || newPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "새 비밀번호는 8자 이상, 72바이트 이하로 입력해 주세요.");
+        }
+
+        String username = user.getUsername();
+        loginAttempts.checkAllowed(username);
+        String currentPassword = input.currentPassword();
+        String currentHash = user.getPasswordHash();
+        if (currentPassword == null || currentPassword.getBytes(StandardCharsets.UTF_8).length > 72
+                || !encoder.matches(currentPassword, currentHash)) {
+            loginAttempts.recordFailure(username);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "현재 비밀번호가 올바르지 않습니다.");
+        }
+        loginAttempts.recordSuccess(username);
+        if (currentPassword.equals(newPassword)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "현재 비밀번호와 다른 비밀번호를 입력해 주세요.");
+        }
+        if (users.updatePasswordHash(id, currentHash, encoder.encode(newPassword)) == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "계정 정보가 변경됐습니다. 다시 로그인해 주세요.");
+        }
+        try {
+            session.invalidate();
+        } catch (IllegalStateException ignored) {
+            // A concurrent logout may already have invalidated this session.
+        }
+    }
+
     @PutMapping("/users/me/nickname")
     @Transactional
     public UserDto updateNickname(@RequestBody NicknameInput input, HttpServletRequest request) {

@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.jsx";
 import Button from "../../components/ui/Button.jsx";
 import "./auth.css";
 
 function Login() {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const { login } = useAuth();
   const [form, setForm] = useState({ username: "", password: "" });
   const [message, setMessage] = useState("");
@@ -32,6 +33,9 @@ function Login() {
     <div className="page auth-page">
       <section className="card auth-card">
         <h1>moodtoon 로그인</h1>
+        {state?.passwordChanged && (
+          <p role="status">비밀번호가 변경됐어요. 새 비밀번호로 다시 로그인해 주세요.</p>
+        )}
         <form onSubmit={handleSubmit}>
           <label>
             아이디

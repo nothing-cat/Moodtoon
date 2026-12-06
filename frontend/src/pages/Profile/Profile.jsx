@@ -9,6 +9,7 @@ import SectionTitle from '../../components/ui/SectionTitle.jsx'
 import PostList from '../../components/Board/PostList.jsx'
 import RequestStatus from '../../components/ui/RequestStatus.jsx'
 import {ProfileVisibility} from './PublicProfile.jsx'
+import PasswordForm from './PasswordForm.jsx'
 import './Profile.css'
 function NicknameForm({nickname, saveNickname}) {
   const [value, setValue] = useState(nickname ?? '')
@@ -62,7 +63,7 @@ const tabs = [
 
 // 내 활동은 탭별로 조회하며 헷갈리지 않도록 작품 댓글과 게시글 댓글을 나눕니다.
 export default function Profile() {
-  const {currentUser, isLoading, logout, saveNickname} = useAuth()
+  const {currentUser, isLoading, logout, saveNickname, changePassword} = useAuth()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const tab = params.get('tab') || 'all'
@@ -99,6 +100,7 @@ export default function Profile() {
         </div>
         <Button variant="danger" onClick={handleLogout}>로그아웃</Button>
         <NicknameForm key={userId} nickname={currentUser.nickname} saveNickname={saveNickname} />
+        <PasswordForm key={userId} changePassword={changePassword} />
         <ProfileVisibility key={userId} />
       </section>
 

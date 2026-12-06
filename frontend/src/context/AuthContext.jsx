@@ -39,6 +39,10 @@ export function AuthProvider({children}){
  }
  const signup=async form=>{try{await authApi.signup(form);return {ok:true}}catch(e){return {ok:false,message:e.message}}}
  const logout=async()=>{await authApi.logout();setCurrentUser(null)}
- return <AuthContext.Provider value={{currentUser,isLoading,login,signup,logout,saveNickname}}>{children}</AuthContext.Provider>
+ const changePassword = async form => {
+   await authApi.changePassword(form)
+   setCurrentUser(null)
+ }
+ return <AuthContext.Provider value={{currentUser,isLoading,login,signup,logout,saveNickname,changePassword}}>{children}</AuthContext.Provider>
 }
 export const useAuth=()=>useContext(AuthContext)
