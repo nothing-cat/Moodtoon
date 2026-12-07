@@ -1,10 +1,13 @@
 package com.moodtoon.auth;
 
 import com.moodtoon.common.ApiErrorHandler;
+import com.moodtoon.common.AccessService;
 import com.moodtoon.config.SecurityConfig;
 import com.moodtoon.config.WebConfig;
 import com.moodtoon.user.UserRepository;
-import java.lang.reflect.Proxy;
+import com.moodtoon.user.User;
+import java.util.Optional;
+import java.util.UUID;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,6 +18,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.FilterChainProxy;
 import org.springframework.test.context.ActiveProfiles;
@@ -28,8 +32,16 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -40,6 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class CsrfProtectionTest {
     @Autowired private WebApplicationContext context;
     @Autowired private FilterChainProxy securityFilter;
+    @Autowired private UserRepository users;
     private MockMvc mvc;
 
     @BeforeEach
@@ -68,6 +81,45 @@ class CsrfProtectionTest {
     }
 
     @Test
+    void passwordChangeRequiresSessionTokenAndCurrentPassword() throws Exception {
+        var encoder = new BCryptPasswordEncoder();
+        UUID userId = UUID.randomUUID();
+        String oldHash = encoder.encode("current-password");
+        User user = new User();
+        user.setUsername("password_test");
+        user.setPasswordHash(oldHash);
+        when(users.findById(userId)).thenReturn(Optional.of(user));
+        when(users.updatePasswordHash(eq(userId), eq(oldHash), anyString())).thenAnswer(call -> {
+            String hash = call.getArgument(2);
+            assertTrue(encoder.matches("updated-password", hash));
+            assertFalse(encoder.matches("current-password", hash));
+            return 1;
+        });
+
+        var tokenResponse = mvc.perform(get("/api/auth/csrf")).andReturn();
+        MockHttpSession session = (MockHttpSession) tokenResponse.getRequest().getSession(false);
+        String token = JsonPath.read(tokenResponse.getResponse().getContentAsString(), "$.token");
+        String body = """
+                {"currentPassword":"current-password","newPassword":"updated-password"}
+                """;
+        mvc.perform(put("/api/users/me/password").session(session).header("X-CSRF-TOKEN", token)
+                .contentType("application/json").content(body)).andExpect(status().isUnauthorized());
+
+        session.setAttribute("moodtoon.userId", userId);
+        mvc.perform(put("/api/users/me/password").session(session)
+                .contentType("application/json").content(body)).andExpect(status().isForbidden());
+        mvc.perform(put("/api/users/me/password").session(session).header("X-CSRF-TOKEN", token)
+                .contentType("application/json").content(body.replace("current-password", "wrong-password")))
+                .andExpect(status().isBadRequest());
+        assertFalse(session.isInvalid());
+
+        mvc.perform(put("/api/users/me/password").session(session).header("X-CSRF-TOKEN", token)
+                .contentType("application/json").content(body)).andExpect(status().isNoContent());
+        verify(users).updatePasswordHash(eq(userId), eq(oldHash), anyString());
+        assertTrue(session.isInvalid());
+    }
+
+    @Test
     void serverErrorHidesInternalReason() throws Exception {
         mvc.perform(get("/api/test-error"))
                 .andExpect(status().isInternalServerError())
@@ -77,24 +129,12 @@ class CsrfProtectionTest {
     @TestConfiguration
     @EnableWebMvc
     @EnableWebSecurity
-    @Import({SecurityConfig.class, WebConfig.class, ApiErrorHandler.class, CsrfController.class, WriteController.class})
+    @Import({SecurityConfig.class, WebConfig.class, ApiErrorHandler.class, CsrfController.class,
+            WriteController.class, AuthController.class, AuthService.class, LoginAttemptService.class, AccessService.class})
     static class TestConfig {
         @Bean
         UserRepository users() {
-            // 이 테스트는 회원 조회 없이 쓰기 요청의 세션 토큰만 확인합니다.
-            return (UserRepository) Proxy.newProxyInstance(
-                    UserRepository.class.getClassLoader(), new Class<?>[]{UserRepository.class},
-                    (proxy, method, args) -> {
-                        if (method.getDeclaringClass() != Object.class) {
-                            throw new UnsupportedOperationException(method.getName());
-                        }
-                        return switch (method.getName()) {
-                            case "toString" -> "Unused test user repository";
-                            case "hashCode" -> System.identityHashCode(proxy);
-                            case "equals" -> proxy == args[0];
-                            default -> throw new UnsupportedOperationException(method.getName());
-                        };
-                    });
+            return mock(UserRepository.class);
         }
     }
 

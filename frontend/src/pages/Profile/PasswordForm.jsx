@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useRef, useState} from 'react'
 import {useNavigate} from 'react-router-dom'
 import Button from '../../components/ui/Button.jsx'
 
@@ -6,11 +6,12 @@ export default function PasswordForm({changePassword}) {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
+  const submitting = useRef(false)
   const [error, setError] = useState('')
 
   async function submit(event) {
     event.preventDefault()
-    if (busy) return
+    if (submitting.current) return
     const fields = new FormData(event.currentTarget)
     const currentPassword = fields.get('currentPassword')
     const newPassword = fields.get('newPassword')
@@ -23,6 +24,7 @@ export default function PasswordForm({changePassword}) {
       return
     }
 
+    submitting.current = true
     setBusy(true)
     setError('')
     try {
@@ -31,6 +33,7 @@ export default function PasswordForm({changePassword}) {
     } catch (requestError) {
       setError(requestError.message)
     } finally {
+      submitting.current = false
       setBusy(false)
     }
   }
