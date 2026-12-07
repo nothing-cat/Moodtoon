@@ -6,9 +6,6 @@
 }
 
 
-/* 위치...? */
-.quiz-section,
-.recommend-result,
 .page section + section {
   margin-top: 44px;
 }
@@ -82,41 +79,6 @@
 }
 
 
-
-/* --------------
-카드, 패널
--------------- */
-
-.info-card {
-  position: relative;
-  overflow: hidden;
-  padding: 26px;
-  min-height: 230px;
-  animation: fadeUp 0.58s ease both;
-}
-
-.info-card::before {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  content: "";
-  background: linear-gradient(125deg, rgba(255, 255, 255, 0.62), transparent 42%);
-}
-
-.info-card > * {
-  position: relative;
-  z-index: 1;
-}
-
-.info-card h2,
-.quiz-panel h3 {
-  margin: 0;
-}
-
-.info-card h2 {
-  font-size: 28px;
-}
-/*----------------*/
 
 /* -------------텍스트 링크--------- */
 .auth-card a,

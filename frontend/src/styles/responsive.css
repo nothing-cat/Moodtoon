@@ -23,7 +23,6 @@
   }
 
   .hero-section,
-  .summary-grid,
   .detail-layout {
     grid-template-columns: 1fr;
   }
