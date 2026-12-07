@@ -73,7 +73,10 @@ export default function PostComments({ postId, onChange }) {
           />
           <div className="comment-form-actions">
             {editingId && (
-              <button className="secondary" type="button" onClick={resetForm}>취소</button>
+              <button className="secondary" type="button" disabled={busy} onClick={() => {
+                resetForm()
+                setError('')
+              }}>취소</button>
             )}
             <button disabled={busy} className="secondary">
               {editingId ? '수정 완료' : '등록'}

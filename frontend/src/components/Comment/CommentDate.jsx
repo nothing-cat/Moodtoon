@@ -5,7 +5,7 @@ const seoulDate = new Intl.DateTimeFormat('sv-SE', {
   day: '2-digit',
 })
 
-export default function CommentDate({createdAt}) {
+export default function CommentDate({ createdAt }) {
   if (!createdAt) return null
 
   const date = new Date(createdAt)

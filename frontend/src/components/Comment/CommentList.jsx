@@ -30,8 +30,11 @@ function CommentList({ webtoonId }) {
       return nextComments.sort((a, b) => (b.empathyCount || 0) - (a.empathyCount || 0))
     }
 
-    // 최신순: id 기준 (시간 기반)
-    return nextComments.sort((a, b) => b.id - a.id)
+    return nextComments.sort((a, b) => {
+      const aTime = Date.parse(a.createdAt)
+      const bTime = Date.parse(b.createdAt)
+      return (bTime || 0) - (aTime || 0) || b.id - a.id
+    })
   }, [commentList, sortType])
 
 
