@@ -1,5 +1,4 @@
-import {useLayoutEffect} from 'react'
-import {Link, useLocation, useNavigationType} from 'react-router-dom'
+import {Link} from 'react-router-dom'
 import {useAuth} from '../../context/AuthContext.jsx'
 import {useData} from '../../hooks/useData.js'
 import {fetchPopularWebtoons} from '../../services/webtoonApi.js'
@@ -13,11 +12,7 @@ import {request} from '../../services/apiClient.js'
 import HomeBanners from './HomeBanners.jsx'
 import './Home.css'
 
-const savedScrollPositions = new Map()
-
 export default function Home() {
-  const {key: locationKey} = useLocation()
-  const navigationType = useNavigationType()
   const { currentUser, isLoading } = useAuth()
   const banners = useData(() => request('/banners'), 'home-banners', [])
   // 섹션별로 조회해서 게시판 요청이 실패해도 인기 웹툰은 표시할 수 있습니다.
@@ -27,25 +22,8 @@ export default function Home() {
 
   const loading = isLoading || banners.loading || favorites.loading || popular.loading || posts.loading
 
-  useLayoutEffect(() => {
-    if (navigationType !== 'POP' || loading) return
-
-    const top = savedScrollPositions.get(locationKey)
-    if (top === undefined) return
-
-    savedScrollPositions.delete(locationKey)
-    window.scrollTo({ top, left: 0, behavior: 'instant' })
-  }, [locationKey, navigationType, loading])
-
-  function rememberScrollPosition(event) {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
-        event.altKey || event.ctrlKey || event.shiftKey) return
-
-    savedScrollPositions.set(locationKey, window.scrollY)
-  }
-
   return (
-    <div className="page">
+    <div className="page" data-scroll-loading={loading ? '' : undefined}>
       {banners.data?.length ? <HomeBanners banners={banners.data} /> : (
         <section className="hero-section">
           <div>
@@ -60,7 +38,7 @@ export default function Home() {
             <Link className="text-link" to="/profile?tab=favorites">전체 보기 →</Link>
           </SectionTitle>
           <RequestStatus state={favorites}>
-            <WebtoonGrid webtoons={(favorites.data || []).slice(0, 4)} onOpenWebtoon={rememberScrollPosition} />
+            <WebtoonGrid webtoons={(favorites.data || []).slice(0, 4)} />
           </RequestStatus>
         </section>
       )}
@@ -69,7 +47,7 @@ export default function Home() {
           <Link className="text-link" to="/explore?popular=true">전체 보기 →</Link>
         </SectionTitle>
         <RequestStatus state={popular}>
-          <WebtoonGrid ranked webtoons={(popular.data || []).slice(0, 4)} onOpenWebtoon={rememberScrollPosition} />
+          <WebtoonGrid ranked webtoons={(popular.data || []).slice(0, 4)} />
         </RequestStatus>
       </section>
       <section>

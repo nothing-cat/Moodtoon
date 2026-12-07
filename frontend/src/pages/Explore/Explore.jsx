@@ -1,4 +1,4 @@
-import {useLayoutEffect, useState} from 'react'
+import {useState} from 'react'
 import {useLocation, useNavigationType, useSearchParams} from 'react-router-dom'
 import {useData} from '../../hooks/useData.js'
 import {useAuth} from '../../context/AuthContext.jsx'
@@ -16,7 +16,7 @@ const PAGE_SIZE = 24
 const LOOKUP_MAX_AGE = 10 * 60_000
 const SEARCH_MAX_AGE = 60_000
 const POPULAR_MAX_AGE = 30_000
-const savedExploreViews = new Map()
+const savedFilterVisibility = new Map()
 
 export default function Explore() {
   const {currentUser, isLoading} = useAuth()
@@ -34,8 +34,8 @@ export default function Explore() {
   const page = Number.isInteger(rawPage) && rawPage > 0 && rawPage <= 2147483647 ? rawPage : 1
 
   const [input, setInput] = useState(null)
-  const savedView = navigationType === 'POP' ? savedExploreViews.get(locationKey) : undefined
-  const [showFilters, setShowFilters] = useState(savedView?.showFilters ?? true)
+  const [showFilters, setShowFilters] = useState(() =>
+    navigationType === 'POP' ? savedFilterVisibility.get(locationKey) ?? true : true)
   const genres = useData(fetchGenres, 'genres', [], 0, LOOKUP_MAX_AGE)
   const platforms = useData(fetchPlatforms, 'platforms', [], 0, LOOKUP_MAX_AGE)
   const filters = { keyword, genre, genreGroup: genreGroup?.id, platform, popular, page, size: PAGE_SIZE }
@@ -45,18 +45,11 @@ export default function Explore() {
 
   const loading = isLoading || list.loading || (!list.error && showFilters && (genres.loading || platforms.loading))
 
-  useLayoutEffect(() => {
-    if (!savedView || loading) return
-
-    savedExploreViews.delete(locationKey)
-    if (!list.error) window.scrollTo({ top: savedView.top, left: 0, behavior: 'instant' })
-  }, [locationKey, savedView, loading, list.error])
-
-  function rememberScrollPosition(event) {
+  function rememberFilterVisibility(event) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
         event.altKey || event.ctrlKey || event.shiftKey) return
 
-    savedExploreViews.set(locationKey, { top: window.scrollY, showFilters })
+    savedFilterVisibility.set(locationKey, showFilters)
   }
 
   function changeFilters(values) {
@@ -77,7 +70,7 @@ export default function Explore() {
   const resultsTitle = list.data ? list.data.totalCount.toLocaleString() + '개의 웹툰' : '웹툰 목록'
 
   return (
-    <div className="page">
+    <div className="page" data-scroll-loading={loading ? '' : undefined}>
       <div className="card page-heading">
         <h1>{heading}</h1>
         <p>{popular ? '좋아요 수가 많은 작품부터 표시합니다.' : '작품명, 작가를 검색하고 장르와 플랫폼으로 원하는 웹툰을 찾아보세요.'}</p>
@@ -100,7 +93,7 @@ export default function Explore() {
           <WebtoonGrid ranked={popular} rankOffset={(page - 1) * PAGE_SIZE}
             emptyMessage={list.data?.totalCount > 0 ? '이 페이지에 웹툰이 없어요.' :
               hasFilters ? '검색 조건에 맞는 웹툰이 없어요.' : undefined}
-            webtoons={list.data?.items || []} onOpenWebtoon={rememberScrollPosition} />
+            webtoons={list.data?.items || []} onOpenWebtoon={rememberFilterVisibility} />
           {(totalPages > 1 || page > 1) && (
             <nav className="webtoon-pagination" aria-label="검색 결과 페이지">
               <button disabled={page <= 1} onClick={() => changeFilters({ page: String(page - 1) })}>이전</button>
