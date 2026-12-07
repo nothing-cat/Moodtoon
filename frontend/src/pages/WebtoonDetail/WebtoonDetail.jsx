@@ -9,6 +9,7 @@ import { fetchAlsoLikedWebtoons, fetchWebtoonById, fetchReviews } from "../../se
 import { useAuth } from "../../context/AuthContext.jsx";
 import CommentList from "../../components/Comment/CommentList.jsx";
 import WebtoonGrid from "../../components/Webtoon/WebtoonGrid.jsx";
+import { formatWebtoonCreators } from "../../utils/formatWebtoonCreators.js";
 import "./WebtoonDetail.css";
 
 
@@ -103,9 +104,7 @@ function WebtoonDetail() {
             <div>
               <dt>글/그림 작가</dt>
               <dd>
-                {webtoon.storyWriter === webtoon.pictureWriter
-                  ? webtoon.storyWriter
-                  : `${webtoon.storyWriter} · ${webtoon.pictureWriter}`}
+                {formatWebtoonCreators(webtoon)}
               </dd>
             </div>
             <div>

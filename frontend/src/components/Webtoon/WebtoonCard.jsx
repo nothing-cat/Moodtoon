@@ -1,12 +1,10 @@
 import { Link } from "react-router-dom";
+import { formatWebtoonCreators } from "../../utils/formatWebtoonCreators.js";
 
 import "./WebtoonCard.css";
 
 function WebtoonCard({ webtoon, rank, onOpen }) {
-  const { id, title, thumbnailUrl, platforms, storyWriter, pictureWriter, genre } = webtoon;
-  const creators = storyWriter === pictureWriter
-    ? storyWriter
-    : `${storyWriter} · ${pictureWriter}`;
+  const { id, title, thumbnailUrl, platforms, genre } = webtoon;
   const likeCount = webtoon.likeCount ?? 0;
 
   return (
@@ -29,7 +27,7 @@ function WebtoonCard({ webtoon, rank, onOpen }) {
             <span>{platforms ? platforms.join(", ") : "정보 없음"}</span>
           </div>
           <h3>{title}</h3>
-          <p>글/그림: {creators}</p>
+          <p>글/그림: {formatWebtoonCreators(webtoon)}</p>
           {rank != null && (
             <p className="webtoon-like-count" aria-label={`좋아요 ${likeCount}개`}>
               ♥ {likeCount.toLocaleString("ko-KR")}
