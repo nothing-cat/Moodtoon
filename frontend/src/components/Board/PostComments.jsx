@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ProfileLink from '../ProfileLink.jsx'
 import CommentDate from '../Comment/CommentDate.jsx'
@@ -15,6 +15,7 @@ export default function PostComments({ postId, onChange }) {
   const [editingId, setEditingId] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const pendingChange = useRef(false)
   const list = useData(() => fetchPostComments(postId), 'post-comments:' + postId, [], version)
   const comments = list.data || []
 
@@ -24,7 +25,8 @@ export default function PostComments({ postId, onChange }) {
   }
 
   async function saveChange(change) {
-    if (busy) return
+    if (pendingChange.current) return
+    pendingChange.current = true
     setBusy(true)
     setError('')
     try {
@@ -36,6 +38,7 @@ export default function PostComments({ postId, onChange }) {
     } catch (requestError) {
       setError(requestError.message)
     } finally {
+      pendingChange.current = false
       setBusy(false)
     }
   }
@@ -61,6 +64,7 @@ export default function PostComments({ postId, onChange }) {
       >
         <form className="board-comment-form" onSubmit={handleSubmit}>
           <textarea
+            disabled={busy}
             aria-label="댓글"
             required
             value={commentText}
