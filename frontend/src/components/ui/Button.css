@@ -25,18 +25,18 @@
 
 /* hover */
 
-.button:hover {
+.button:not(:disabled):hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-hover);
 }
 
-.button:active {
+.button:not(:disabled):active {
   transform: translateY(1px) scale(0.985);
 }
 
 /* primary */
 
-.primary {
+.button-primary {
   background:
     linear-gradient(
       135deg,
@@ -51,7 +51,7 @@
 }
 
 /* outline */
-.outline {
+.button-outline {
   border: 1px solid var(--line);
 
   background:
@@ -63,12 +63,12 @@
     0 10px 22px rgba(82, 61, 140, 0.08);
 }
 
-.outline:hover {
+.button-outline:not(:disabled):hover {
   background: rgba(255, 255, 255, 0.92);
 }
 
 /* danger */
-.danger {
+.button-danger {
   background:
     linear-gradient(
       135deg,
@@ -79,33 +79,33 @@
   color: white;
 }
 
-.danger:hover {
+.button-danger:not(:disabled):hover {
   filter: brightness(1.05);
 }
 
 /* size */
 
-.small {
+.button-small {
   padding: 0 12px;
 }
 
-.medium {
+.button-medium {
   padding: 0 18px;
 }
 
-.large {
+.button-large {
   padding: 0 28px;
 }
 
 /* width */
 
-.full-width {
+.button-full-width {
   width: 100%;
 }
 
 /* shine */
 
-.shine::after {
+.button-shine::after {
   position: absolute;
   inset: 0;
 
@@ -124,6 +124,11 @@
     skewX(-14deg);
 }
 
-.shine:hover::after {
+.button-shine:not(:disabled):hover::after {
   animation: sheen 0.82s ease;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
 }

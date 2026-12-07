@@ -23,10 +23,10 @@ function Button({
     <button
       className={`
         button
-        ${variant}
-        ${size}
-        ${shine ? "shine" : ""}
-        ${fullWidth ? "full-width" : ""}
+        button-${variant}
+        button-${size}
+        ${shine ? "button-shine" : ""}
+        ${fullWidth ? "button-full-width" : ""}
         ${className}
       `}
       {...props}
