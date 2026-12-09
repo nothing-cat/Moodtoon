@@ -5,14 +5,20 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
 import java.util.List;
+import java.util.UUID;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api")
 public class PostController {
     private final PostService service;
+    private final PostImages images;
 
-    public PostController(PostService service) {
+    public PostController(PostService service, PostImages images) {
         this.service = service;
+        this.images = images;
     }
 
     @GetMapping("/posts")
@@ -52,15 +58,36 @@ public class PostController {
         return service.mine(SessionUser.require(request));
     }
 
-    @PostMapping("/posts")
+    @PostMapping(value = "/posts", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public PostService.PostDto create(@RequestBody PostService.Input input, HttpServletRequest request) {
         return service.create(input, SessionUser.require(request));
     }
 
-    @PutMapping("/posts/{id}")
+    @PutMapping(value = "/posts/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public PostService.PostDto update(@PathVariable Long id, @RequestBody PostService.Input input, HttpServletRequest request) {
         return service.update(id, input, SessionUser.require(request));
+    }
+
+    @PostMapping(value = "/posts", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public PostService.PostDto createWithImages(@RequestPart("post") PostService.Input input,
+            @RequestPart(value = "images", required = false) List<MultipartFile> files, HttpServletRequest request) {
+        return service.create(input, files, SessionUser.require(request));
+    }
+
+    @PutMapping(value = "/posts/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public PostService.PostDto updateWithImages(@PathVariable Long id, @RequestPart("post") PostService.Input input,
+            @RequestPart(value = "images", required = false) List<MultipartFile> files, HttpServletRequest request) {
+        return service.update(id, input, files, SessionUser.require(request));
+    }
+
+    @GetMapping("/posts/{id}/images/{imageId}")
+    public ResponseEntity<byte[]> image(@PathVariable Long id, @PathVariable UUID imageId) {
+        var image = images.get(id, imageId);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(image.contentType()))
+            .header("X-Content-Type-Options", "nosniff").header("Cache-Control", "no-store")
+            .body(image.bytes());
     }
 
     @DeleteMapping("/posts/{id}")

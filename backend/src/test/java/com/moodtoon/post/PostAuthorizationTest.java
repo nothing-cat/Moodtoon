@@ -25,7 +25,7 @@ class PostAuthorizationTest {
     private final ActivityLog logs = mock(ActivityLog.class);
     private final PostService service = new PostService(posts, mock(PostLikeRepository.class),
         mock(PostCommentRepository.class), new AccessService(users), mock(WebtoonService.class),
-        mock(JdbcTemplate.class), logs);
+        mock(JdbcTemplate.class), logs, mock(PostImages.class));
     private final User owner = user(UserRole.USER);
     private final User stranger = user(UserRole.USER);
     private final User admin = user(UserRole.ADMIN);

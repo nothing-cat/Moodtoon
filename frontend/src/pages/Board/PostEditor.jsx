@@ -3,43 +3,12 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useData } from '../../hooks/useData.js'
 import * as api from '../../services/boardApi.js'
-import { searchWebtoons } from '../../services/webtoonApi.js'
+import ReviewWebtoonPicker from '../../components/Board/ReviewWebtoonPicker.jsx'
+import PostImagePicker from '../../components/Board/PostImagePicker.jsx'
 import { categories } from '../../constants/categories.js'
 import RequestStatus from '../../components/ui/RequestStatus.jsx'
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges.js'
 import UnsavedChangesDialog from '../../components/Board/UnsavedChangesDialog.jsx'
-
-function ReviewWebtoonPicker({ webtoonId, onSelect, disabled }) {
-  const [keyword, setKeyword] = useState('')
-  const [search, setSearch] = useState('')
-  const results = useData(() => searchWebtoons({ keyword: search, size: 50 }), search, [])
-  const webtoons = results.data || []
-
-  return (
-    <div className="review-picker">
-      <label htmlFor="review-webtoon">리뷰 대상 웹툰 (선택)</label>
-      <div className="search-box">
-        <input
-          aria-label="작품 검색"
-          placeholder="작품명 또는 작가 (최대 50개 결과)"
-          value={keyword}
-          disabled={disabled}
-          onChange={event => setKeyword(event.target.value)}
-        />
-        <button type="button" disabled={disabled} onClick={() => setSearch(keyword.trim())}>작품 검색</button>
-      </div>
-      <select id="review-webtoon" disabled={disabled} value={webtoonId} onChange={event => onSelect(event.target.value)}>
-        <option value="">연결할 작품 없음</option>
-        {/* 기존에 선택한 작품은 이번 검색 결과에 없어도 선택 상태를 유지합니다. */}
-        {webtoonId && !webtoons.some(webtoon => webtoon.id === webtoonId) && (
-          <option value={webtoonId}>{webtoonId}</option>
-        )}
-        {webtoons.map(webtoon => <option key={webtoon.id} value={webtoon.id}>{webtoon.title}</option>)}
-      </select>
-      {results.error && <p className="error" role="alert">{results.error}</p>}
-    </div>
-  )
-}
 
 function Editor({ post, id, params }) {
   const navigate = useNavigate()
@@ -50,10 +19,12 @@ function Editor({ post, id, params }) {
   const [webtoonId, setWebtoonId] = useState(post ? post.webtoonId || '' : params.get('webtoonId') || '')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [retainedImages, setRetainedImages] = useState(post?.images || [])
+  const [imageFiles, setImageFiles] = useState([])
   const pending = useRef(false)
   const returnPath = id ? '/board/' + id : '/board'
   const [initial] = useState({ category, title, content, webtoonId })
-  const dirty = category !== initial.category || title !== initial.title || content !== initial.content || webtoonId !== initial.webtoonId
+  const dirty = category !== initial.category || title !== initial.title || content !== initial.content || webtoonId !== initial.webtoonId || imageFiles.length > 0 || retainedImages.map(image => image.id).join() !== (post?.images || []).map(image => image.id).join()
   const canEdit = currentUser && !currentUser.blocked && (!post || post.userId === currentUser.id)
   const { blocker, allowNavigation } = useUnsavedChanges(Boolean(canEdit && (dirty || busy)))
 
@@ -79,10 +50,11 @@ function Editor({ post, id, params }) {
       title,
       content,
       webtoonId: selectedCategory === 'REVIEW' && webtoonId ? webtoonId : null,
+      retainedImageIds: retainedImages.map(image => image.id),
     }
     try {
-      if (id) await api.updatePost(id, body)
-      else await api.createPost(body)
+      if (id) await api.updatePost(id, body, imageFiles)
+      else await api.createPost(body, imageFiles)
       allowNavigation()
       navigate(returnPath)
     } catch (requestError) {
@@ -117,6 +89,7 @@ function Editor({ post, id, params }) {
           onChange={event => setTitle(event.target.value)} /></label>
         <label>본문<textarea placeholder="작품에 대한 감상이나 나누고 싶은 이야기를 적어 주세요" required rows={9} value={content} disabled={busy}
           onChange={event => setContent(event.target.value)} /></label>
+        <PostImagePicker existing={retainedImages} files={imageFiles} onExistingChange={setRetainedImages} onFilesChange={setImageFiles} disabled={busy} />
         {error && <p className="error" role="alert">{error}</p>}
         <div className="editor-actions">
           <Link className="button secondary" to={returnPath}>취소</Link>
