@@ -11,13 +11,31 @@ beforeEach(() => {
   URL.revokeObjectURL = vi.fn()
 })
 afterEach(cleanup)
+it('여러 작품을 추가하고 중복을 막으며 선택한 작품만 해제한다', async () => {
+  const works = [{ id: 'a', title: '첫 작품' }, { id: 'b', title: '둘째 작품' }]
+  searchWebtoons.mockResolvedValue(works)
+  fetchWebtoonById.mockImplementation(id => Promise.resolve(works.find(work => work.id === id)))
+  function Picker() {
+    const [ids, setIds] = useState([])
+    return <ReviewWebtoonPicker webtoonIds={ids} onChange={setIds} />
+  }
+  render(<Picker />)
+  fireEvent.change(screen.getByLabelText('리뷰할 작품 검색'), { target: { value: '작품' } })
+  fireEvent.click(screen.getByRole('button', { name: '작품 검색' }))
+  fireEvent.click(await screen.findByRole('button', { name: /첫 작품.*추가/ }))
+  fireEvent.click(screen.getByRole('button', { name: /둘째 작품.*추가/ }))
+  expect(screen.getByRole('button', { name: /첫 작품.*추가됨/ }).disabled).toBe(true)
+  fireEvent.click(await screen.findByRole('button', { name: '첫 작품 연결 해제' }))
+  expect(screen.queryByRole('button', { name: '첫 작품 연결 해제' })).toBeNull()
+  expect(screen.getByRole('button', { name: '둘째 작품 연결 해제' })).toBeTruthy()
+})
 it('검색 후 작품을 연결하고 Enter 검색이 글 제출을 일으키지 않는다', async () => {
   searchWebtoons.mockResolvedValue([{ id: 'work1', title: '테스트 웹툰', storyWriter: '작가' }])
   fetchWebtoonById.mockResolvedValue({ id: 'work1', title: '테스트 웹툰' })
   const submit = vi.fn(event => event.preventDefault())
   function Form() {
-    const [id, setId] = useState('')
-    return <form onSubmit={submit}><ReviewWebtoonPicker webtoonId={id} onSelect={setId} /></form>
+    const [ids, setIds] = useState([])
+    return <form onSubmit={submit}><ReviewWebtoonPicker webtoonIds={ids} onChange={setIds} /></form>
   }
   render(<Form />)
   expect(searchWebtoons).not.toHaveBeenCalled()
