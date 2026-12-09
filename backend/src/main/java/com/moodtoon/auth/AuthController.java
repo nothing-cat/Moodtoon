@@ -72,7 +72,7 @@ public class AuthController {
 
     @PutMapping("/users/me/nickname")
     public AuthService.UserDto updateNickname(@RequestBody NicknameInput input, HttpServletRequest request) {
-        return auth.updateNickname(SessionUser.id(request), input.nickname());
+        return auth.updateNickname(SessionUser.require(request), input.nickname());
     }
 
     @GetMapping("/users/me")

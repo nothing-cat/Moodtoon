@@ -6,6 +6,7 @@ import * as api from '../../services/boardApi.js'
 import { categories } from '../../constants/categories.js'
 import PostList from '../../components/Board/PostList.jsx'
 import RequestStatus from '../../components/ui/RequestStatus.jsx'
+import './Board.css'
 
 export function Board({params}) {
   const navigate = useNavigate()
@@ -22,14 +23,18 @@ export function Board({params}) {
 
   return (
     <div className="page board-page">
-      <h1>게시판</h1>
+      <header className="board-heading">
+        <p className="eyebrow">무드툰 커뮤니티</p>
+        <h1>작품 너머의 이야기</h1>
+        <p className="muted">좋아하는 장면부터 나만의 감상까지, 독자들과 나눠 보세요.</p>
+      </header>
       <div className="board-toolbar">
-        <div className="tabs">
+        <nav className="tabs" aria-label="게시판 분류">
           {[['', '전체'], ...Object.entries(categories)].map(([key, label]) => (
-            <Link className={key === category ? 'active' : ''} key={key}
+            <Link className={key === category ? 'active' : ''} aria-current={key === category ? 'page' : undefined} key={key}
                to={'/board' + query({category: key, popular: popular || ''})}>{label}</Link>
           ))}
-        </div>
+        </nav>
         <div className="board-controls">
           <label className="switch-label">
             인기글
@@ -43,7 +48,8 @@ export function Board({params}) {
           )}
         </div>
       </div>
-      <p className="muted board-caption">{categories[category] || '전체 게시판'}</p>
+      <div className="board-list-heading"><h2>{categories[category] || '전체 게시글'}</h2>
+        <span className="muted">{popular ? '인기글 모아보기' : '새로운 이야기부터'} · {page}페이지</span></div>
       <RequestStatus state={list} loadingMessage="게시글을 불러오는 중이에요."
         errorMessage="게시글을 불러오지 못했어요.">
         {list.data && <>

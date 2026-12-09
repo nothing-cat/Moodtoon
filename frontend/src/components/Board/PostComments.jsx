@@ -2,6 +2,8 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ProfileLink from '../ProfileLink.jsx'
 import CommentDate from '../Comment/CommentDate.jsx'
+import CommentSort from '../Comment/CommentSort.jsx'
+import { sortComments } from '../../utils/sortComments.js'
 import CommentFormAccess from '../Comment/CommentFormAccess.jsx'
 import RequestStatus from '../ui/RequestStatus.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
@@ -11,13 +13,14 @@ import { createPostComment, deletePostComment, fetchPostComments, updatePostComm
 export default function PostComments({ postId, onChange }) {
   const { currentUser } = useAuth()
   const [version, refresh] = useState(0)
+  const [sort, setSort] = useState('oldest')
   const [commentText, setCommentText] = useState('')
   const [editingId, setEditingId] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const pendingChange = useRef(false)
   const list = useData(() => fetchPostComments(postId), 'post-comments:' + postId, [], version)
-  const comments = list.data || []
+  const comments = sortComments(list.data || [], sort)
 
   function resetForm() {
     setEditingId(null)
@@ -58,6 +61,10 @@ export default function PostComments({ postId, onChange }) {
 
   return (
     <>
+      <div className="board-comments-toolbar">
+        <p className="muted">{list.loading ? '댓글을 불러오는 중이에요.' : list.error ? '댓글을 확인할 수 없어요.' : `댓글 ${comments.length}개`}</p>
+        <CommentSort value={sort} onChange={setSort} />
+      </div>
       <CommentFormAccess
         className="muted"
         signedOut={<>댓글 작성은 <Link to="/login">로그인</Link> 후 가능합니다.</>}

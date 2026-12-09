@@ -120,6 +120,18 @@ class CsrfProtectionTest {
     }
 
     @Test
+    void nicknameChangeRequiresLoginEvenWithValidCsrfToken() throws Exception {
+        var tokenResponse = mvc.perform(get("/api/auth/csrf")).andReturn();
+        MockHttpSession session = (MockHttpSession) tokenResponse.getRequest().getSession(false);
+        String token = JsonPath.read(tokenResponse.getResponse().getContentAsString(), "$.token");
+
+        mvc.perform(put("/api/users/me/nickname").session(session).header("X-CSRF-TOKEN", token)
+                .contentType("application/json").content("{\"nickname\":\"테스트\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("로그인이 필요합니다."));
+    }
+
+    @Test
     void serverErrorHidesInternalReason() throws Exception {
         mvc.perform(get("/api/test-error"))
                 .andExpect(status().isInternalServerError())
