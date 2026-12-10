@@ -19,7 +19,6 @@ function WebtoonDetail() {
   
   const { id } = useParams();
 
-  // 로그인한 사용자 정보와 프로필 수정 함수 가져오기
   const { currentUser } = useAuth();
   const reviews = useData(()=>fetchReviews(id),"reviews:"+id, []);
   const [recommendationVersion, refreshRecommendations] = useState(0);

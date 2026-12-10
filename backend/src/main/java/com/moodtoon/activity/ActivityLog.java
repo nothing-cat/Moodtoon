@@ -30,6 +30,7 @@ public class ActivityLog {
 
     public record Page(List<Entry> items, boolean hasNext) {}
 
+    // 호출자의 트랜잭션에 참여하므로 원래 작업이 롤백되면 로그도 함께 롤백된다.
     @Transactional(propagation = Propagation.MANDATORY)
     public void record(User actor, Action action, Object targetId) {
         jdbc.update("""

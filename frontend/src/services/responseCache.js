@@ -11,6 +11,7 @@ export function cacheRevision() {
 }
 
 export function cacheResponse(key, version, data, requestRevision) {
+  // 캐시 무효화 전에 시작한 요청이 오래된 결과를 다시 저장하지 못하게 한다.
   if (requestRevision !== revision) return
 
   entries.delete(key)

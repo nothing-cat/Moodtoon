@@ -102,9 +102,11 @@ public class KmasImporter {
                     if(items.isEmpty()){status="COMPLETE";break;}
                     received+=items.size();
                     List<String> fingerprint=items.stream().map(String::valueOf).sorted().toList();
+                    // API가 같은 페이지를 반복해서 반환하면 해당 플랫폼의 수집을 중단한다.
                     if(!fingerprints.add(fingerprint)){status="REPEATED_BATCH";break;}
                     Set<String> batchSeen=new HashSet<>();
                     Map<String,Integer> batchRatings=new TreeMap<>();
+                    // 배치별로 커밋해 이후 배치에서 실패해도 먼저 저장된 작품은 유지한다.
                     Map<String,Integer> batch=tx.execute(transaction->{
                         Map<String,Integer> counts=new TreeMap<>();
                         Set<String> manualWorks = new HashSet<>(jdbc.query("""
