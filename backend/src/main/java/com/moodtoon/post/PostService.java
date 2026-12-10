@@ -25,10 +25,9 @@ public class PostService {
     private final JdbcTemplate jdbc;
     private final ActivityLog activityLog;
     private final PostImages images;
-    private final PostReviewWebtoons reviewWebtoons;
 
     public PostService(PostRepository posts, PostLikeRepository likes, PostCommentRepository comments,
-                       AccessService access, WebtoonService webtoons, JdbcTemplate jdbc, ActivityLog activityLog, PostImages images, PostReviewWebtoons reviewWebtoons) {
+                       AccessService access, WebtoonService webtoons, JdbcTemplate jdbc, ActivityLog activityLog, PostImages images) {
         this.posts = posts;
         this.likes = likes;
         this.comments = comments;
@@ -37,17 +36,16 @@ public class PostService {
         this.jdbc = jdbc;
         this.activityLog = activityLog;
         this.images = images;
-        this.reviewWebtoons = reviewWebtoons;
     }
 
     public record PostDto(Long id, UUID userId, String username, String webtoonId, String webtoonTitle,
                           PostCategory category,
                           String title, String content, long viewCount, long likeCount, long commentCount,
                           boolean isLiked, OffsetDateTime createdAt, OffsetDateTime updatedAt,
-                          String webtoonThumbnailUrl, List<PostImages.Attachment> images, List<PostReviewWebtoons.Work> webtoons) {}
-    public record Input(PostCategory category, String title, String content, String webtoonId, List<UUID> retainedImageIds, List<String> webtoonIds) {
+                          String webtoonThumbnailUrl, List<PostImages.Attachment> images) {}
+    public record Input(PostCategory category, String title, String content, String webtoonId, List<UUID> retainedImageIds) {
         public Input(PostCategory category, String title, String content, String webtoonId) {
-            this(category, title, content, webtoonId, null, null);
+            this(category, title, content, webtoonId, null);
         }
     }
     public record PostPage(List<PostDto> items, int page, boolean hasNext) {}
@@ -65,7 +63,7 @@ public class PostService {
             post.getCategory(),
             post.getTitle(), post.getContent(), post.getViewCount(), likes.countByPost_Id(id),
             comments.countByPost_Id(id), viewer != null && likes.existsByPost_IdAndUser_Id(id, viewer),
-            post.getCreatedAt(), post.getUpdatedAt(), webtoon == null ? null : webtoon.getThumbnailUrl(), images.list(id), reviewWebtoons.list(id));
+            post.getCreatedAt(), post.getUpdatedAt(), webtoon == null ? null : webtoon.getThumbnailUrl(), images.list(id));
     }
 
     @Transactional(readOnly = true)
@@ -129,12 +127,12 @@ public class PostService {
             PostCategory.valueOf(row.getString("category")),
             row.getString("title"), row.getString("content"), row.getLong("view_count"),
             row.getLong("like_count"), row.getLong("comment_count"), row.getBoolean("liked"),
-            row.getObject("created_at", OffsetDateTime.class), row.getObject("updated_at", OffsetDateTime.class), null, List.of(), List.of());
+            row.getObject("created_at", OffsetDateTime.class), row.getObject("updated_at", OffsetDateTime.class), null, List.of());
     };
 
     @Transactional(readOnly = true)
     public List<PostDto> reviews(String webtoonId, UUID viewer) {
-        return posts.findReviewsForWebtoon(webtoonId)
+        return posts.findByWebtoon_IdAndCategoryOrderByCreatedAtDesc(webtoonId, PostCategory.REVIEW)
             .stream().map(post -> dto(post, viewer)).toList();
     }
 
@@ -145,7 +143,7 @@ public class PostService {
             .map(post -> dto(post, viewer)).toList();
     }
 
-    private List<String> apply(Post post, Input input, User user) {
+    private void apply(Post post, Input input, User user) {
         if (input.category() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "게시판을 선택하세요.");
         }
@@ -155,24 +153,10 @@ public class PostService {
         post.setCategory(input.category());
         post.setTitle(AccessService.nonblank(input.title()));
         post.setContent(AccessService.nonblank(input.content()));
-        List<String> ids = input.webtoonIds();
-        if (input.category() != PostCategory.REVIEW) ids = List.of();
-        else if (ids == null) {
-            String single = input.webtoonId() == null ? "" : input.webtoonId().trim();
-            ids = single.isEmpty() ? List.of() : List.of(single);
-            // Old clients updating the original first work must not erase other links.
-            if (post.getId() != null && post.getWebtoon() != null && post.getWebtoon().getId().equals(single)) {
-                var linked = reviewWebtoons.list(post.getId());
-                if (!linked.isEmpty()) ids = linked.stream().map(PostReviewWebtoons.Work::id).toList();
-            }
-        }
-        if (ids.size() > 10 || ids.stream().anyMatch(id -> id == null || id.isBlank())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "리뷰 작품은 최대 10개까지 선택해 주세요.");
-        }
-        ids = ids.stream().map(String::trim).distinct().toList();
-        var works = ids.stream().map(webtoons::require).toList();
-        post.setWebtoon(works.isEmpty() ? null : works.getFirst());
-        return ids;
+        String webtoonId = input.webtoonId();
+        post.setWebtoon(input.category() == PostCategory.REVIEW && webtoonId != null && !webtoonId.isBlank()
+            ? webtoons.require(webtoonId.trim())
+            : null);
     }
 
     public PostDto create(Input input, UUID actor) {
@@ -187,10 +171,9 @@ public class PostService {
         var prepared = images.prepare(files);
         Post post = new Post();
         post.setUser(user);
-        var workIds = apply(post, input, user);
+        apply(post, input, user);
         posts.saveAndFlush(post);
         images.sync(post.getId(), List.of(), prepared);
-        reviewWebtoons.sync(post.getId(), workIds);
         activityLog.record(user, ActivityLog.Action.CREATE_POST, post.getId());
         return dto(post, actor);
     }
@@ -204,10 +187,9 @@ public class PostService {
         Post post = require(id);
         access.owner(user, post.getUser(), false);
         var prepared = images.prepare(files);
-        var workIds = apply(post, input, user);
+        apply(post, input, user);
         posts.saveAndFlush(post);
         images.sync(post.getId(), input.retainedImageIds(), prepared);
-        reviewWebtoons.sync(post.getId(), workIds);
         activityLog.record(user, ActivityLog.Action.UPDATE_POST, post.getId());
         return dto(post, actor);
     }

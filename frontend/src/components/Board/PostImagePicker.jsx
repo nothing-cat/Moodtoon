@@ -11,7 +11,7 @@ function LocalPreview({ file }) {
   return url ? <img src={url} alt={file.name + ' 미리보기'} /> : null
 }
 
-export default function PostImagePicker({ existing, files, onExistingChange, onFilesChange, onInsert, disabled }) {
+export default function PostImagePicker({ existing, files, onExistingChange, onFilesChange, disabled }) {
   const [error, setError] = useState('')
   function choose(event) {
     const added = Array.from(event.target.files || [])
@@ -30,14 +30,12 @@ export default function PostImagePicker({ existing, files, onExistingChange, onF
       <div className="image-previews">
         {existing.map((item, index) => <figure key={item.id}>
           <img src={apiUrl(item.url)} alt={`기존 첨부 이미지 ${index + 1}`} />
-          <figcaption>사진 {index + 1} · 기존 이미지</figcaption>
-          {onInsert && <button type="button" className="secondary" onClick={() => onInsert(index)} aria-label={`사진 ${index + 1} 본문에 넣기`}>본문에 넣기</button>}
+          <figcaption>기존 이미지 {index + 1}</figcaption>
           <button type="button" className="secondary" aria-label={`기존 이미지 ${index + 1} 제거`} onClick={() => { onExistingChange(existing.filter(image => image.id !== item.id)); setError('') }}>제거</button>
         </figure>)}
         {files.map((file, index) => <figure key={index}>
           <LocalPreview file={file} />
-          <figcaption>사진 {existing.length + index + 1} · {file.name}</figcaption>
-          {onInsert && <button type="button" className="secondary" onClick={() => onInsert(existing.length + index)} aria-label={`사진 ${existing.length + index + 1} 본문에 넣기`}>본문에 넣기</button>}
+          <figcaption>{file.name}</figcaption>
           <button type="button" className="secondary" aria-label={`새 이미지 ${index + 1} 제거`} onClick={() => { onFilesChange(files.filter((_, i) => i !== index)); setError('') }}>제거</button>
         </figure>)}
       </div>

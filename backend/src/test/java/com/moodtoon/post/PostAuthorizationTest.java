@@ -23,11 +23,9 @@ class PostAuthorizationTest {
     private final UserRepository users = mock(UserRepository.class);
     private final PostRepository posts = mock(PostRepository.class);
     private final ActivityLog logs = mock(ActivityLog.class);
-    private final PostReviewWebtoons reviewWorks = mock(PostReviewWebtoons.class);
-    private final WebtoonService webtoonService = mock(WebtoonService.class);
     private final PostService service = new PostService(posts, mock(PostLikeRepository.class),
-        mock(PostCommentRepository.class), new AccessService(users), webtoonService,
-        mock(JdbcTemplate.class), logs, mock(PostImages.class), reviewWorks);
+        mock(PostCommentRepository.class), new AccessService(users), mock(WebtoonService.class),
+        mock(JdbcTemplate.class), logs, mock(PostImages.class));
     private final User owner = user(UserRole.USER);
     private final User stranger = user(UserRole.USER);
     private final User admin = user(UserRole.ADMIN);
@@ -117,41 +115,6 @@ class PostAuthorizationTest {
 
     private static PostService.Input input(PostCategory category) {
         return new PostService.Input(category, "새 제목", "본문", null);
-    }
-
-    @Test
-    void reviewCanLinkMultipleWorksAndGeneralClearsAllLinks() {
-        var first = new com.moodtoon.webtoon.Webtoon(); first.setId("first");
-        var second = new com.moodtoon.webtoon.Webtoon(); second.setId("second");
-        when(webtoonService.require("first")).thenReturn(first);
-        when(webtoonService.require("second")).thenReturn(second);
-        service.update(1L, new PostService.Input(PostCategory.REVIEW, "리뷰", "본문", null, null, java.util.List.of("first", "second", "first")), owner.getId());
-        verify(reviewWorks).sync(1L, java.util.List.of("first", "second"));
-        assertEquals("first", post.getWebtoon().getId());
-        service.update(1L, new PostService.Input(PostCategory.GENERAL, "일반", "본문", null, null, java.util.List.of("first", "second")), owner.getId());
-        verify(reviewWorks).sync(1L, java.util.List.of());
-        assertNull(post.getWebtoon());
-    }
-
-    @Test
-    void invalidOrExcessiveWorksFailBeforeSaving() {
-        var eleven = java.util.stream.IntStream.range(0, 11).mapToObj(Integer::toString).toList();
-        reject(400, () -> service.create(new PostService.Input(PostCategory.REVIEW, "리뷰", "본문", null, null, eleven), owner.getId()));
-        when(webtoonService.require("missing")).thenThrow(new ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));
-        reject(404, () -> service.create(new PostService.Input(PostCategory.REVIEW, "리뷰", "본문", null, null, java.util.List.of("missing")), owner.getId()));
-        verify(posts, never()).saveAndFlush(any());
-        verifyNoInteractions(reviewWorks, logs);
-    }
-
-    @Test
-    void legacyClientKeepsOtherLinkedWorks() {
-        var first = new com.moodtoon.webtoon.Webtoon(); first.setId("first"); post.setWebtoon(first);
-        var second = new com.moodtoon.webtoon.Webtoon(); second.setId("second");
-        when(webtoonService.require("first")).thenReturn(first);
-        when(webtoonService.require("second")).thenReturn(second);
-        when(reviewWorks.list(1L)).thenReturn(java.util.List.of(new PostReviewWebtoons.Work("first", "First", null), new PostReviewWebtoons.Work("second", "Second", null)));
-        service.update(1L, new PostService.Input(PostCategory.REVIEW, "수정", "본문", "first"), owner.getId());
-        verify(reviewWorks).sync(1L, java.util.List.of("first", "second"));
     }
 
     private static User user(UserRole role) {

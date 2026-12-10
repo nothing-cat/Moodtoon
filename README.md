@@ -6,8 +6,6 @@
 
 JDK 21, Node.js 24, 기존 WebtoonOOOO에서 사용하던 Supabase PostgreSQL 접속 정보가 필요합니다. 기존 DB에 연결할 때는 이전 프로젝트에서 사용하던 URL, 사용자 이름, DB 비밀번호를 그대로 사용하세요.
 
-최신 게시판 기능은 기존 DB 마이그레이션에 이어 `database/migrations/20261209130639_post_images.sql`, `database/migrations/20261209133152_post_review_webtoons.sql` 순서로 적용한 DB가 필요합니다. 코드 업로드만으로 SQL이 자동 적용되지는 않습니다. 이 작업에서는 공유 DB 적용과 운영 배포를 수행하지 않았습니다.
-
 **PowerShell 1 · Spring Boot**
 
 ```powershell
@@ -41,7 +39,7 @@ Vite가 표시하는 주소를 엽니다. 기본 주소는 `http://localhost:517
 | 웹툰 상세 | `/webtoon/:id` | `WebtoonDetail/WebtoonDetail.jsx`. 작품 정보, 저장 버튼, 댓글, 관련 리뷰를 보여줍니다. 리뷰를 바로 작성하면 해당 작품이 미리 선택됩니다. |
 | 게시판 | `/board` | `Board/Board.jsx`. 전체·공지·일반·리뷰·질문 탭, 인기글 토글, 페이지 이동을 관리합니다. |
 | 게시글 상세 | `/board/:id` | `Board/PostDetail.jsx`. 본문, 연결된 작품, 좋아요, 댓글을 보여줍니다. 서버에서 작성자와 관리자 권한을 확인합니다. |
-| 글쓰기·수정 | `/board/write`, `/board/:id/edit` | `Board/PostEditor.jsx`. Tiptap 자유 편집기에서 사진 붙여넣기·서식을 지원하며, 리뷰에 웹툰을 최대 10개 연결할 수 있습니다. 사진은 JPG/PNG 최대 3장, 장당 2MB·1,200만 화소 이하입니다. |
+| 글쓰기·수정 | `/board/write`, `/board/:id/edit` | `Board/PostEditor.jsx`. 두 화면이 편집 폼을 공유합니다. 리뷰의 작품 연결은 선택이고, 본문은 텍스트로 입력합니다. |
 | 로그인·회원가입 | `/login`, `/signup` | `auth/`. 가입 후 로그인으로, 로그인 성공 후 홈으로 이동합니다. 로그인 상태는 `context/AuthContext.jsx`에서 공유합니다. |
 | 내 프로필 | `/profile` | `Profile/Profile.jsx`. 닉네임, 공개 설정, 저장 작품, 내가 작성한 글과 두 종류의 댓글을 관리합니다. |
 | 공개 프로필 | `/profile/:id` | `Profile/PublicProfile.jsx`. 서버에서 공개 여부를 판단한 작품·글·댓글을 표시합니다. |
@@ -61,10 +59,6 @@ Vite가 표시하는 주소를 엽니다. 기본 주소는 `http://localhost:517
 프론트엔드 컴포넌트 회귀 테스트는 `frontend`에서 `npm.cmd test`로 실행합니다.
 기말 발표 준비와 최신 문서 정합성은 [프로젝트 검토](docs/project-review.md),
 이번 수정 및 테스트 범위는 [댓글 오류 개선과 인증·권한 검증](docs/improvements-2026-12-09.md)을 참고하세요.
-
-최신 게시판 기능과 검증·배포 범위는 [노션 최종 수정 요청서](docs/presentation-2026-12-10/01_노션_최종수정요청서.txt),
-발표 준비는 [화면 공유용 자료](docs/presentation-2026-12-10/02_게시판_발표자료.txt)와 [발표 대본](docs/presentation-2026-12-10/03_게시판_발표대본.txt)을 사용하세요.
-아래의 이전 작업 문서는 당시의 기록이며, 이미지·자유 편집기·여러 작품 리뷰 상태는 최신 요청서를 우선합니다.
 
 이어서 적용한 [게시판 UI·댓글 정렬·작성 내용 보호](docs/board-improvements-2026-12-09.md)와
 [발표 전 시연 체크리스트](docs/demo-checklist.md)에서 변경 이유와 확인 범위를 볼 수 있습니다.

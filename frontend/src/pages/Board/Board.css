@@ -1,27 +1,4 @@
 .board-page { max-width: 980px; }
-.review-selected-list { display: grid; gap: 10px; margin: 12px 0; }
-.rich-editor-section { min-width: 0; }
-.rich-toolbar { display: flex; flex-wrap: wrap; gap: 5px; padding: 10px; border: 1px solid var(--line); border-radius: 12px 12px 0 0; margin-top: 10px; background: var(--surface-soft); }
-.board-page .rich-toolbar button, .board-page .rich-picture-controls button { padding: 7px 10px; background: var(--surface-solid); color: var(--ink); border: 1px solid var(--line); font-size: 13px; }
-.board-page .rich-toolbar button[aria-pressed=true], .board-page .rich-picture-controls button[aria-pressed=true] { background: var(--primary-dark); color: white; }
-.tiptap { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 12px 12px; padding: 20px; min-height: 340px; outline: none; overflow-wrap: anywhere; }
-.tiptap:focus { box-shadow: inset 0 0 0 2px var(--primary); }
-.tiptap, .rich-post-body { line-height: 1.8; white-space: pre-wrap; }
-.tiptap p, .rich-post-body p { margin: 12px 0; }
-.tiptap ul, .tiptap ol, .rich-post-body ul, .rich-post-body ol { padding-left: 28px; }
-.tiptap blockquote, .rich-post-body blockquote { border-left: 4px solid var(--primary); margin: 16px 0; padding: 8px 18px; background: var(--surface-soft); }
-.rich-picture { margin: 20px 0; border: 1px dashed var(--line); border-radius: 10px; padding: 10px; }
-.rich-picture img { display: block; max-width: 100%; max-height: 700px; object-fit: contain; margin: auto; }
-.rich-picture.ProseMirror-selectednode { outline: 2px solid var(--primary); }
-.rich-picture-controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; color: var(--muted); white-space: normal; }
-.rich-post-body { overflow-wrap: anywhere; }
-@media (max-width: 600px) { .tiptap { padding: 12px; } .rich-toolbar { padding: 6px; } }
-.post-inline-image { margin: 20px 0; }
-.post-inline-image img { display: block; max-width: 100%; max-height: 700px; margin: 0 auto; object-fit: contain; border-radius: 10px; }
-.post-body .body-text { white-space: pre-wrap; overflow-wrap: anywhere; }
-.post-composition-preview { border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
-.post-composition-preview h2 { font-size: 18px; margin: 0 0 16px; }
-.image-previews button { margin: 4px 4px 0 0; }
 .editor .review-picker, .post-image-picker { min-width: 0; margin: 0; padding: 18px; border: 1px solid var(--line); border-radius: 12px; }
 .editor legend { padding: 0 8px; font-weight: 700; }
 .review-picker p, .post-image-picker p { margin: 0 0 12px; font-size: 14px; line-height: 1.6; }

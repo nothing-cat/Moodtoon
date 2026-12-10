@@ -6,14 +6,6 @@ import { createPost } from '../../services/boardApi.js'
 
 vi.mock('../../context/AuthContext.jsx', () => ({ useAuth: () => ({ currentUser: { id: 'author', role: 'USER' }, isLoading: false }) }))
 vi.mock('../../services/boardApi.js', () => ({ createPost: vi.fn(), updatePost: vi.fn(), fetchPost: vi.fn() }))
-// Navigation/unsaved-state tests isolate the editor; real paste/undo tests live with RichPostEditor.
-vi.mock('../../components/Board/RichPostEditor.jsx', async () => {
-  const { useState } = await import('react')
-  return { default: function EditorStub({ onChange }) {
-    const [text, setText] = useState('')
-    return <textarea aria-label="본문" value={text} onChange={event => { setText(event.target.value); onChange({ content: event.target.value, retainedImages: [], imageFiles: [] }) }} />
-  } }
-})
 
 // jsdom에는 브라우저의 native dialog 열기/닫기가 구현되어 있지 않습니다.
 HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }

@@ -4,8 +4,7 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { useData } from '../../hooks/useData.js'
 import * as api from '../../services/boardApi.js'
 import ReviewWebtoonPicker from '../../components/Board/ReviewWebtoonPicker.jsx'
-import RichPostEditor from '../../components/Board/RichPostEditor.jsx'
-import { normalizePostContent } from '../../utils/richPostContent.js'
+import PostImagePicker from '../../components/Board/PostImagePicker.jsx'
 import { categories } from '../../constants/categories.js'
 import RequestStatus from '../../components/ui/RequestStatus.jsx'
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges.js'
@@ -16,16 +15,16 @@ function Editor({ post, id, params }) {
   const { currentUser, isLoading } = useAuth()
   const [category, setCategory] = useState(post?.category || params.get('category') || 'GENERAL')
   const [title, setTitle] = useState(post?.title || '')
-  const [content, setContent] = useState(() => normalizePostContent(post?.content || '', post?.images || []))
-  const [webtoonIds, setWebtoonIds] = useState(() => post?.webtoons?.length ? post.webtoons.map(work => work.id) : (post?.webtoonId || params.get('webtoonId')) ? [post?.webtoonId || params.get('webtoonId')] : [])
+  const [content, setContent] = useState(post?.content || '')
+  const [webtoonId, setWebtoonId] = useState(post ? post.webtoonId || '' : params.get('webtoonId') || '')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [retainedImages, setRetainedImages] = useState(post?.images || [])
   const [imageFiles, setImageFiles] = useState([])
   const pending = useRef(false)
   const returnPath = id ? '/board/' + id : '/board'
-  const [initial] = useState({ category, title, content, webtoonIds })
-  const dirty = category !== initial.category || title !== initial.title || content !== initial.content || webtoonIds.join() !== initial.webtoonIds.join() || imageFiles.length > 0 || retainedImages.map(image => image.id).join() !== (post?.images || []).map(image => image.id).join()
+  const [initial] = useState({ category, title, content, webtoonId })
+  const dirty = category !== initial.category || title !== initial.title || content !== initial.content || webtoonId !== initial.webtoonId || imageFiles.length > 0 || retainedImages.map(image => image.id).join() !== (post?.images || []).map(image => image.id).join()
   const canEdit = currentUser && !currentUser.blocked && (!post || post.userId === currentUser.id)
   const { blocker, allowNavigation } = useUnsavedChanges(Boolean(canEdit && (dirty || busy)))
 
@@ -42,7 +41,6 @@ function Editor({ post, id, params }) {
   async function submit(event) {
     event.preventDefault()
     if (pending.current) return
-    if (!content) { setError('본문에 글이나 사진을 넣어 주세요.'); return }
     pending.current = true
     setBusy(true)
     setError('')
@@ -51,8 +49,7 @@ function Editor({ post, id, params }) {
       category: selectedCategory,
       title,
       content,
-      webtoonId: selectedCategory === 'REVIEW' ? webtoonIds[0] || null : null,
-      webtoonIds: selectedCategory === 'REVIEW' ? webtoonIds : [],
+      webtoonId: selectedCategory === 'REVIEW' && webtoonId ? webtoonId : null,
       retainedImageIds: retainedImages.map(image => image.id),
     }
     try {
@@ -87,12 +84,12 @@ function Editor({ post, id, params }) {
             </button>
           ))}
         </div>
-        {selectedCategory === 'REVIEW' && <ReviewWebtoonPicker webtoonIds={webtoonIds} onChange={setWebtoonIds} disabled={busy} />}
+        {selectedCategory === 'REVIEW' && <ReviewWebtoonPicker webtoonId={webtoonId} onSelect={setWebtoonId} disabled={busy} />}
         <label>제목<input placeholder="이야기의 제목을 입력해 주세요" required value={title} disabled={busy}
           onChange={event => setTitle(event.target.value)} /></label>
-        <RichPostEditor initialContent={initial.content} initialImages={post?.images || []} disabled={busy} onChange={draft => {
-          setContent(draft.content); setRetainedImages(draft.retainedImages); setImageFiles(draft.imageFiles)
-        }} />
+        <label>본문<textarea placeholder="작품에 대한 감상이나 나누고 싶은 이야기를 적어 주세요" required rows={9} value={content} disabled={busy}
+          onChange={event => setContent(event.target.value)} /></label>
+        <PostImagePicker existing={retainedImages} files={imageFiles} onExistingChange={setRetainedImages} onFilesChange={setImageFiles} disabled={busy} />
         {error && <p className="error" role="alert">{error}</p>}
         <div className="editor-actions">
           <Link className="button secondary" to={returnPath}>취소</Link>
