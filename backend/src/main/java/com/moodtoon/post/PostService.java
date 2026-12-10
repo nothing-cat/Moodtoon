@@ -24,10 +24,9 @@ public class PostService {
     private final WebtoonService webtoons;
     private final JdbcTemplate jdbc;
     private final ActivityLog activityLog;
-    private final PostImages images;
 
     public PostService(PostRepository posts, PostLikeRepository likes, PostCommentRepository comments,
-                       AccessService access, WebtoonService webtoons, JdbcTemplate jdbc, ActivityLog activityLog, PostImages images) {
+                       AccessService access, WebtoonService webtoons, JdbcTemplate jdbc, ActivityLog activityLog) {
         this.posts = posts;
         this.likes = likes;
         this.comments = comments;
@@ -35,19 +34,13 @@ public class PostService {
         this.webtoons = webtoons;
         this.jdbc = jdbc;
         this.activityLog = activityLog;
-        this.images = images;
     }
 
     public record PostDto(Long id, UUID userId, String username, String webtoonId, String webtoonTitle,
                           PostCategory category,
                           String title, String content, long viewCount, long likeCount, long commentCount,
-                          boolean isLiked, OffsetDateTime createdAt, OffsetDateTime updatedAt,
-                          String webtoonThumbnailUrl, List<PostImages.Attachment> images) {}
-    public record Input(PostCategory category, String title, String content, String webtoonId, List<UUID> retainedImageIds) {
-        public Input(PostCategory category, String title, String content, String webtoonId) {
-            this(category, title, content, webtoonId, null);
-        }
-    }
+                          boolean isLiked, OffsetDateTime createdAt, OffsetDateTime updatedAt) {}
+    public record Input(PostCategory category, String title, String content, String webtoonId) {}
     public record PostPage(List<PostDto> items, int page, boolean hasNext) {}
 
     public Post require(Long id) {
@@ -63,7 +56,7 @@ public class PostService {
             post.getCategory(),
             post.getTitle(), post.getContent(), post.getViewCount(), likes.countByPost_Id(id),
             comments.countByPost_Id(id), viewer != null && likes.existsByPost_IdAndUser_Id(id, viewer),
-            post.getCreatedAt(), post.getUpdatedAt(), webtoon == null ? null : webtoon.getThumbnailUrl(), images.list(id));
+            post.getCreatedAt(), post.getUpdatedAt());
     }
 
     @Transactional(readOnly = true)
@@ -127,7 +120,7 @@ public class PostService {
             PostCategory.valueOf(row.getString("category")),
             row.getString("title"), row.getString("content"), row.getLong("view_count"),
             row.getLong("like_count"), row.getLong("comment_count"), row.getBoolean("liked"),
-            row.getObject("created_at", OffsetDateTime.class), row.getObject("updated_at", OffsetDateTime.class), null, List.of());
+            row.getObject("created_at", OffsetDateTime.class), row.getObject("updated_at", OffsetDateTime.class));
     };
 
     @Transactional(readOnly = true)
@@ -160,36 +153,21 @@ public class PostService {
     }
 
     public PostDto create(Input input, UUID actor) {
-        return create(input, List.of(), actor);
-    }
-
-    public PostDto create(Input input, List<org.springframework.web.multipart.MultipartFile> files, UUID actor) {
         User user = access.requireContentWriter(actor);
-        if (input.retainedImageIds() != null && !input.retainedImageIds().isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "새 글에 기존 이미지를 연결할 수 없습니다.");
-        }
-        var prepared = images.prepare(files);
         Post post = new Post();
         post.setUser(user);
         apply(post, input, user);
         posts.saveAndFlush(post);
-        images.sync(post.getId(), List.of(), prepared);
         activityLog.record(user, ActivityLog.Action.CREATE_POST, post.getId());
         return dto(post, actor);
     }
 
     public PostDto update(Long id, Input input, UUID actor) {
-        return update(id, input, List.of(), actor);
-    }
-
-    public PostDto update(Long id, Input input, List<org.springframework.web.multipart.MultipartFile> files, UUID actor) {
         User user = access.requireContentWriter(actor);
         Post post = require(id);
         access.owner(user, post.getUser(), false);
-        var prepared = images.prepare(files);
         apply(post, input, user);
         posts.saveAndFlush(post);
-        images.sync(post.getId(), input.retainedImageIds(), prepared);
         activityLog.record(user, ActivityLog.Action.UPDATE_POST, post.getId());
         return dto(post, actor);
     }

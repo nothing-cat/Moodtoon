@@ -1,24 +1,4 @@
 .board-page { max-width: 980px; }
-.editor .review-picker, .post-image-picker { min-width: 0; margin: 0; padding: 18px; border: 1px solid var(--line); border-radius: 12px; }
-.editor legend { padding: 0 8px; font-weight: 700; }
-.review-picker p, .post-image-picker p { margin: 0 0 12px; font-size: 14px; line-height: 1.6; }
-.review-results { display: grid; gap: 8px; max-height: 340px; overflow: auto; }
-.board-page .review-result { display: flex; justify-content: flex-start; gap: 12px; background: var(--surface-solid); color: var(--ink); text-align: left; font-weight: 400; padding: 10px; }
-.board-page .review-result[aria-pressed=true] { border: 2px solid var(--primary); background: var(--surface-soft); }
-.review-result img, .review-selected img, .review-cover-placeholder { width: 54px; height: 72px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
-.review-cover-placeholder { display: grid; place-items: center; background: var(--surface-soft); font-size: 11px; }
-.review-result > span:nth-child(2) { flex: 1; min-width: 0; }
-.review-result strong, .review-selected strong, .review-selected small, .review-result small { display: block; overflow-wrap: anywhere; }
-.review-result small, .review-selected small { margin-top: 4px; font-size: 12px; color: var(--muted); }
-.board-page .review-selected { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1px solid var(--lavender); border-radius: 12px; background: var(--surface-soft); }
-.review-selected > div { flex: 1; min-width: 0; }
-.image-previews { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
-.image-previews figure { margin: 0; width: 150px; max-width: 100%; }
-.image-previews img { width: 150px; height: 120px; object-fit: contain; border-radius: 8px; background: var(--surface-soft); }
-.image-previews figcaption { font-size: 12px; overflow-wrap: anywhere; margin: 6px 0; }
-.post-image-gallery { display: grid; gap: 16px; margin: 24px 0; }
-.post-image-gallery img { display: block; max-width: 100%; max-height: 700px; margin: 0 auto; object-fit: contain; border-radius: 10px; }
-@media (max-width: 600px) { .editor .review-picker, .post-image-picker { padding: 12px; } .review-selected { flex-wrap: wrap; } }
 .board-heading { padding: 30px; margin-bottom: 24px; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(115deg, var(--surface-solid), var(--surface-soft)); }
 .board-heading .eyebrow { color: var(--primary-dark); font-weight: 700; margin: 0 0 10px; }
 .board-heading h1 { margin-bottom: 12px; font-size: clamp(26px, 4vw, 36px); }

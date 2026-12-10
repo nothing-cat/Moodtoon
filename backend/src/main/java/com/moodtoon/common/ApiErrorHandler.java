@@ -43,8 +43,6 @@ public class ApiErrorHandler extends ResponseEntityExceptionHandler {
             message = "중복되거나 유효하지 않은 데이터입니다.";
         } else if (status.value() == HttpStatus.BAD_REQUEST.value()) {
             message = "입력값을 확인하세요.";
-        } else if (status.value() == 413) {
-            message = "첨부 용량을 초과했습니다. 이미지는 장당 2MB, 최대 3장까지 가능합니다.";
         }
         return super.handleExceptionInternal(exception, new ApiError(message), headers, status, request);
     }

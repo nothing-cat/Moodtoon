@@ -8,7 +8,6 @@ import * as api from '../../services/boardApi.js'
 import { categories } from '../../constants/categories.js'
 import PostComments from '../../components/Board/PostComments.jsx'
 import RequestStatus from '../../components/ui/RequestStatus.jsx'
-import { apiUrl } from '../../services/apiClient.js'
 
 export function PostDetail({ id }) {
   const navigate = useNavigate()
@@ -70,17 +69,11 @@ export function PostDetail({ id }) {
                 <small>조회 {post.viewCount || 0} · 좋아요 {reaction.count} · 댓글 {post.commentCount || 0}</small>
               </div>
               {post.category === 'REVIEW' && post.webtoonId && post.webtoonTitle && (
-                <Link className="review-selected review-link" to={'/webtoon/' + encodeURIComponent(post.webtoonId)}>
-                  {post.webtoonThumbnailUrl && <img src={post.webtoonThumbnailUrl} alt="" />}
-                  <span><small>리뷰 대상 웹툰</small><strong>{post.webtoonTitle}</strong><small>작품 상세 보기 →</small></span>
+                <Link className="review-link" to={'/webtoon/' + encodeURIComponent(post.webtoonId)}>
+                  리뷰 대상 웹툰 · {post.webtoonTitle} →
                 </Link>
               )}
               <p className="body-text">{post.content}</p>
-              {!!post.images?.length && <div className="post-image-gallery" aria-label="게시글 첨부 이미지">
-                {post.images.map((image, index) => <a key={image.id} href={apiUrl(image.url)} target="_blank" rel="noopener noreferrer" aria-label={`첨부 이미지 ${index + 1} 원본 보기`}>
-                  <img src={apiUrl(image.url)} alt={`게시글 첨부 이미지 ${index + 1}`} loading="lazy" />
-                </a>)}
-              </div>}
               <div className="like-center">
                 <button className="secondary" onClick={toggleLike} disabled={reaction.pending} aria-pressed={reaction.active}>
                   {reaction.active ? '♥' : '♡'} 좋아요 {reaction.count}
