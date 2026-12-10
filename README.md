@@ -49,9 +49,15 @@ Vite가 표시하는 주소를 엽니다. 기본 주소는 `http://localhost:517
 ## 유지 보수할 때
 
 - API 주소, 세션 쿠키 및 쓰기 요청의 CSRF 토큰 처리는 `frontend/src/services/apiClient.js`에서 관리합니다. 기능별 요청은 같은 폴더의 API 파일에서 수정합니다.
-- Spring 코드는 `backend/src/main/java/com/example/demo` 아래 기능별 패키지에 있습니다. 예를 들어 게시판 정책은 `post`, 작품 검색은 `webtoon`, 회원 공개 범위는 `user`에서 확인할 수 있습니다.
+- Spring 코드는 `backend/src/main/java/com/moodtoon` 아래 기능별 패키지에 있습니다. 예를 들어 게시판 정책은 `post`, 작품 검색은 `webtoon`, 회원 공개 범위는 `user`에서 확인할 수 있습니다.
 - `database/migrations`에는 기존 Supabase 스키마에 적용하는 변경 이력이 있습니다. 새 DB용 전체 생성 스크립트는 포함되어 있지 않습니다. 기존 운영 DB에는 마이그레이션 적용 여부를 먼저 확인하세요.
 - 로컬 HTTP 환경은 `local` 프로필로 실행합니다. 배포에서는 기본 HTTPS 세션 쿠키 설정을 사용하세요.
 - Docker는 React와 Spring을 함께 빌드합니다. `FrontendRoutes.java`에서 주요 상세·편집 주소를 React로 전달합니다. 프론트엔드를 별도 호스팅하면 화면 주소를 `index.html`로 보내는 설정이 필요합니다.
 
-프론트엔드는 `npm.cmd run build`, 백엔드는 `.\gradlew.bat test`로 확인합니다. 실제 DB를 여는 통합 테스트는 `SPRING_DATASOURCE_URL`이 설정된 경우에 실행됩니다.
+프론트엔드는 `npm.cmd run build`, 백엔드는 `.\gradlew.bat assemble`로 빌드합니다.
+
+기말 발표 준비와 최신 문서 정합성은 [프로젝트 검토](docs/project-review.md),
+이번 수정 및 테스트 범위는 [댓글 오류 개선과 인증·권한 검증](docs/improvements-2026-12-09.md)을 참고하세요.
+
+이어서 적용한 [게시판 UI·댓글 정렬·작성 내용 보호](docs/board-improvements-2026-12-09.md)와
+[발표 전 시연 체크리스트](docs/demo-checklist.md)에서 변경 이유와 확인 범위를 볼 수 있습니다.

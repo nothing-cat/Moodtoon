@@ -1,8 +1,10 @@
-import {request} from './apiClient.js'
-const list = id => '/webtoons/'+encodeURIComponent(id)+'/comments'
-const item = id => '/comments/'+encodeURIComponent(id)
-export const fetchComments = id => request(list(id))
-export const createComment = (id,text) => request(list(id),'POST',{text})
-export const updateComment = (id,text) => request(item(id),'PUT',{text})
-export const deleteComment = id => request(item(id),'DELETE')
-export const setCommentLike = (id,liked) => request(item(id)+'/like',liked?'POST':'DELETE')
+import { setReaction, resourcePath, request } from './apiClient.js'
+
+const webtoonCommentsPath = webtoonId => resourcePath('/webtoons', webtoonId) + '/comments'
+const commentPath = commentId => resourcePath('/comments', commentId)
+
+export const fetchComments = webtoonId => request(webtoonCommentsPath(webtoonId))
+export const createComment = (webtoonId, text) => request(webtoonCommentsPath(webtoonId), 'POST', { text })
+export const updateComment = (commentId, text) => request(commentPath(commentId), 'PUT', { text })
+export const deleteComment = commentId => request(commentPath(commentId), 'DELETE')
+export const setCommentLike = (commentId, liked) => setReaction(commentPath(commentId) + '/like', liked)

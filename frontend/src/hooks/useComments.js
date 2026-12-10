@@ -1,38 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
 import * as api from '../services/commentApi.js'
 import { useOptimisticReaction } from './useOptimisticReaction.js'
+import { useData } from './useData.js'
 
 export function useComments(webtoonId) {
   const { currentUser } = useAuth()
-  const [commentList, setCommentList] = useState([])
-  const [isLoading, setLoading] = useState(true)
   const [version, setVersion] = useState(0)
+  const list = useData(
+    () => api.fetchComments(webtoonId),
+    JSON.stringify(['webtoon-comments', webtoonId, currentUser?.id ?? null]),
+    [],
+    version,
+  )
+  const commentList = list.data || []
   const empathy = useOptimisticReaction(webtoonId, currentUser?.id)
 
   function empathyFor(comment) {
     return empathy.reactionFor(comment.id, comment.isLiked, comment.empathyCount)
   }
-
-  useEffect(() => {
-    let active = true
-    setLoading(true)
-
-    api.fetchComments(webtoonId)
-      .then(comments => {
-        if (active) setCommentList(comments)
-      })
-      .catch(error => {
-        if (active) alert(error.message)
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [webtoonId, version, currentUser?.id])
 
   async function runCommentAction(action) {
     if (!currentUser) {
@@ -75,7 +61,9 @@ export function useComments(webtoonId) {
         empathyPending: reaction.pending,
       }
     }),
-    isLoading,
+    isLoading: list.loading,
+    error: list.error,
+    retry: () => setVersion(previousVersion => previousVersion + 1),
     addComment: text => runCommentAction(() => api.createComment(webtoonId, text)),
     deleteComment: id => runCommentAction(() => api.deleteComment(id)),
     editComment: (id, text) => runCommentAction(() => api.updateComment(id, text)),

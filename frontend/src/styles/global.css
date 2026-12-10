@@ -1,8 +1,3 @@
-@import "./variables.css";
-@import "./reset.css";
-@import "./animations.css";
-@import "./responsive.css";
-
 /* 프로젝트 전체 기본 스타일 정의 */
 .page {
   width: min(1120px, calc(100% - 36px));
@@ -11,9 +6,6 @@
 }
 
 
-/* 위치...? */
-.quiz-section,
-.recommend-result,
 .page section + section {
   margin-top: 44px;
 }
@@ -21,15 +13,6 @@
 .empty-page {
   display: grid;
   place-items: center;
-}
-
-.choice-grid {
-  display: flex;
-  flex-wrap: wrap;
-
-  gap: 14px;
-
-  margin-top: 18px;
 }
 
 
@@ -79,8 +62,7 @@
 --------------*/
 .page-heading p,
 .detail-info p,
-.profile-hero p,
-.profile-panel p {
+.profile-hero p {
   color: var(--muted);
   line-height: 1.75;
 }
@@ -97,49 +79,6 @@
 }
 
 
-
-/* --------------
-카드, 패널
--------------- */
-
-.info-card {
-  position: relative;
-  overflow: hidden;
-  padding: 26px;
-  min-height: 230px;
-  animation: fadeUp 0.58s ease both;
-}
-
-.info-card::before {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  content: "";
-  background: linear-gradient(125deg, rgba(255, 255, 255, 0.62), transparent 42%);
-}
-
-.info-card > * {
-  position: relative;
-  z-index: 1;
-}
-
-.info-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 18px;
-}
-
-.info-card h2,
-.quiz-panel h3,
-.profile-panel h2 {
-  margin: 0;
-}
-
-.info-card h2 {
-  font-size: 28px;
-}
-/*----------------*/
 
 /* -------------텍스트 링크--------- */
 .auth-card a,

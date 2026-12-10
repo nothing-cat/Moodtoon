@@ -23,24 +23,13 @@
   }
 
   .hero-section,
-  .summary-grid,
-  .profile-grid,
   .detail-layout {
     grid-template-columns: 1fr;
   }
 
-  .webtoon-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
+  .webtoon-grid,
   .filter-panel {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .weather-icon {
-    width: 64px;
-    height: 64px;
-    font-size: 30px;
   }
 }
 
@@ -81,16 +70,6 @@
   .header-search {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .info-card-top {
-    align-items: center;
-  }
-
-  .weather-temp {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
   }
 
   .webtoon-grid,

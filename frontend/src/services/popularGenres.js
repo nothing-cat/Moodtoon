@@ -1,0 +1,16 @@
+export const popularGenres = [
+  { id: 'action', name: '액션' },
+  { id: 'martial-arts', name: '무협' },
+  { id: 'fantasy', name: '판타지' },
+  { id: 'sf', name: 'SF' },
+  { id: 'romance', name: '로맨스' },
+  { id: 'romance-fantasy', name: '로판' },
+  { id: 'drama', name: '드라마' },
+  { id: 'comedy', name: '개그' },
+  { id: 'daily', name: '일상' },
+  { id: 'cooking', name: '요리' },
+  { id: 'sports', name: '스포츠' },
+  { id: 'thriller', name: '스릴러/공포' },
+  { id: 'history', name: '역사' },
+  { id: 'other', name: '기타' },
+]

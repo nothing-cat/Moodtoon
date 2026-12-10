@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import ProfileLink from '../../components/ProfileLink.jsx'
+import CommentDate from '../../components/Comment/CommentDate.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useData } from '../../hooks/useData.js'
 import { useOptimisticReaction } from '../../hooks/useOptimisticReaction.js'
 import * as api from '../../services/boardApi.js'
 import { categories } from '../../constants/categories.js'
-import { Comments, Status } from '../shared.jsx'
+import PostComments from '../../components/Board/PostComments.jsx'
+import RequestStatus from '../../components/ui/RequestStatus.jsx'
 
 export function PostDetail({ id }) {
   const navigate = useNavigate()
@@ -50,25 +52,29 @@ export function PostDetail({ id }) {
 
   return (
     <div className="page board-page">
-      <Status state={state}>
+      <RequestStatus state={state}>
         {post && (
           <>
             <article className="post-detail">
               <div className="post-title-row">
                 <h1>{post.title}</h1>
                 <div className="text-actions">
-                  {currentUser?.id === post.userId && <Link to={'/board/' + id + '/edit'}>수정</Link>}
+                  {currentUser?.id === post.userId && !currentUser.blocked && <Link to={'/board/' + id + '/edit'}>수정</Link>}
                   {currentUser && (currentUser.id === post.userId || currentUser.role === 'ADMIN') && (
                     <button onClick={deletePost}>삭제</button>
                   )}
                 </div>
               </div>
               <div className="post-meta">
-                <span>{categories[post.category]} · <ProfileLink userId={post.userId}>{post.username}</ProfileLink> · {post.createdAt?.slice(0, 10).replaceAll('-', '.')}</span>
+                <span>
+                  {categories[post.category]} · <ProfileLink userId={post.userId}>{post.username}</ProfileLink> · <CommentDate createdAt={post.createdAt} />
+                </span>
                 <small>조회 {post.viewCount || 0} · 좋아요 {reaction.count} · 댓글 {post.commentCount || 0}</small>
               </div>
-              {post.webtoonId && (
-                <Link className="review-link" to={'/webtoon/' + encodeURIComponent(post.webtoonId)}>리뷰 대상 웹툰 보기 →</Link>
+              {post.category === 'REVIEW' && post.webtoonId && post.webtoonTitle && (
+                <Link className="review-link" to={'/webtoon/' + encodeURIComponent(post.webtoonId)}>
+                  리뷰 대상 웹툰 · {post.webtoonTitle} →
+                </Link>
               )}
               <p className="body-text">{post.content}</p>
               <div className="like-center">
@@ -79,12 +85,12 @@ export function PostDetail({ id }) {
             </article>
             <section>
               <h2>게시글 댓글</h2>
-              <Comments postId={id} onChange={() => refresh(value => value + 1)} />
+              <PostComments postId={id} onChange={() => refresh(value => value + 1)} />
             </section>
             <Link className="muted" to="/board">← 게시판 목록</Link>
           </>
         )}
-      </Status>
+      </RequestStatus>
     </div>
   )
 }

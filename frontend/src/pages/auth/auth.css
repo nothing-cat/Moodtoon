@@ -28,7 +28,7 @@
 
 .auth-card h2 {
   margin: 0;
-  color: var(--text);
+  color: var(--ink);
   font-size: 1.04rem;
 }
 
@@ -70,7 +70,7 @@
   border-radius: 12px;
   cursor: pointer;
   font-weight: 700;
-  background: var(--surface-alt);
+  background: var(--surface-soft);
 }
 
 .auth-tabs button.active {

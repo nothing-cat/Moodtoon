@@ -4,7 +4,6 @@ import "./Button.css";
 primary: 가장 중요한 행동 - 검색, 추천받기, 로그인, 회원가입
 outline: 덜 중요한 행동 - 취소, 필터, 닫기
 danger: 위험행동 - 삭제, 댓글 제거
-floating: 둥둥 떠 있는 버튼 - 맨 위로
 
 
 특수효과
@@ -23,10 +22,10 @@ function Button({
     <button
       className={`
         button
-        ${variant}
-        ${size}
-        ${shine ? "shine" : ""}
-        ${fullWidth ? "full-width" : ""}
+        button-${variant}
+        button-${size}
+        ${shine ? "button-shine" : ""}
+        ${fullWidth ? "button-full-width" : ""}
         ${className}
       `}
       {...props}
