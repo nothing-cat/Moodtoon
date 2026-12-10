@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import ProfileLink from '../../components/ProfileLink.jsx'
+import CommentDate from '../../components/Comment/CommentDate.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useData } from '../../hooks/useData.js'
 import { useOptimisticReaction } from '../../hooks/useOptimisticReaction.js'
@@ -65,7 +66,9 @@ export function PostDetail({ id }) {
                 </div>
               </div>
               <div className="post-meta">
-                <span>{categories[post.category]} · <ProfileLink userId={post.userId}>{post.username}</ProfileLink> · {post.createdAt?.slice(0, 10).replaceAll('-', '.')}</span>
+                <span>
+                  {categories[post.category]} · <ProfileLink userId={post.userId}>{post.username}</ProfileLink> · <CommentDate createdAt={post.createdAt} />
+                </span>
                 <small>조회 {post.viewCount || 0} · 좋아요 {reaction.count} · 댓글 {post.commentCount || 0}</small>
               </div>
               {post.category === 'REVIEW' && post.webtoonId && post.webtoonTitle && (
